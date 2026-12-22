@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  test-circular-buffer:
+  test-native:
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -35,12 +35,19 @@ jobs:
             test_debug_output.cpp ../src/LD2450.cpp ../src/LD245X.cpp ../src/RadarTarget.cpp \
             -o test_debug_output
 
+          for integer in 0 1; do
+            g++ -std=c++17 -Wall -Wextra -Istubs -DARDUINO=100 -DLD245X_USE_INTEGER_MATH=$integer \
+              test_radar_target.cpp ../src/RadarTarget.cpp -o test_radar_target_$integer
+          done
+
       - name: Run tests
         id: run-tests
         run: |
           ./test_circular_buffer
           ./test_ld2450_zones
           ./test_debug_output
+          ./test_radar_target_0
+          ./test_radar_target_1
 
       - name: Test summary
         if: always()
