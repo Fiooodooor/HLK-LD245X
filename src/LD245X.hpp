@@ -112,7 +112,7 @@ public:
     void  begin(SERIAL_TYPE &radarStream, bool waitReady = true);
     bool  waitForSensorMessage(bool waitForever = false);
 
-    bool  update();
+    virtual bool update();
     uint8_t getNrValidTargets() const;
 
     RadarTarget getTarget(uint8_t target_id) const { return (target_id < getSensorSupportedTargetCount()) ? rt[target_id] : RadarTarget(); }

@@ -11,8 +11,8 @@ LD2420::LD2420()
         LD2420_MAX_SENSOR_TARGETS, LD2420_TARGET_SIZE,
         reinterpret_cast<const uint8_t*>("\xFD\xFC\xFB\xFA"),
         reinterpret_cast<const uint8_t*>("\x04\x03\x02\x01"),
-        reinterpret_cast<const uint8_t*>("\xAA\xFF"),
-        reinterpret_cast<const uint8_t*>("\x55\xCC"))
+        reinterpret_cast<const uint8_t*>("\xF4\xF3\xF2\xF1"),
+        reinterpret_cast<const uint8_t*>("\xF8\xF7\xF6\xF5"))
 {
     setFactorySetting();
     setNameString("ld2420");
@@ -27,87 +27,103 @@ void LD2420::setFactorySetting()
 }
 
 /* --------------------------------------------------------------------- */
-int LD2420::parseRadarFrame()
+int LD2420::readReportByte()
 {
 #if LD245X_USE_CIRCULAR_BUFFER
-    // Ensure we have length bytes
-    unsigned long start = millis();
-    while (rxBuffer.available() < 2 && (millis() - start < 100)) {
-        fillRxBuffer();
-        delay(1);
-    }
-
-    if (rxBuffer.available() < 2) return -4;
-
-    uint8_t lenBytes[2];
-    rxBuffer.read(lenBytes, 2);
-    uint16_t objectCount = word(lenBytes[1], lenBytes[0]);
-
-    if (objectCount > dataTargetsCount) objectCount = dataTargetsCount;
-    uint16_t bytesExpected = objectCount * dataTargetSize;
-    if (bytesExpected > sizeof(frameBuffer)) return -3;
-
-    // Wait for complete frame
-    start = millis();
-    size_t totalExpected = bytesExpected + frameIndicatorsLen[3];
-    while (rxBuffer.available() < totalExpected) {
-        if (millis() - start > 100) return -3;
-        fillRxBuffer();
-        delay(1);
-    }
-
-    // Read payload
-    frameBufferBytesRead = rxBuffer.read(frameBuffer, bytesExpected);
-    if (frameBufferBytesRead != static_cast<int>(bytesExpected)) return -3;
-
-    frameBuffer[frameBufferBytesRead] = '\0';
-
-    // Read and verify footer
-    uint8_t endBuf[5] = {};
-    int seqRead = rxBuffer.read(endBuf, frameIndicatorsLen[3]);
-    if (seqRead != static_cast<int>(frameIndicatorsLen[3])) return -2;
-    if (!matchSequence(endBuf, frameIndicatorsSeq[3], frameIndicatorsLen[3])) return -1;
-
+    if (rxBuffer.isEmpty()) fillRxBuffer();
+    uint8_t byte;
+    return rxBuffer.read(byte) ? static_cast<int>(byte) : -1;
 #else
-    if (!rs || rs->available() < 2) return -4;
-
-    uint8_t lenBytes[2], endBuf[5] = {};
-    lenBytes[0] = rs->read();               // LSB
-    lenBytes[1] = rs->read();               // MSB
-    uint16_t objectCount = word(lenBytes[1], lenBytes[0]);
-
-    if (objectCount > dataTargetsCount) objectCount = dataTargetsCount;
-    uint16_t bytesExpected = objectCount * dataTargetSize;
-    if (bytesExpected > sizeof(frameBuffer)) return -3;
-
-    frameBufferBytesRead = rs->readBytes(frameBuffer, bytesExpected);
-    if (frameBufferBytesRead != static_cast<int>(bytesExpected)) return -3;
-
-    frameBuffer[frameBufferBytesRead] = '\0';
-
-    int seqRead = rs->readBytes(endBuf, frameIndicatorsLen[3]);
-    if (seqRead != static_cast<int>(frameIndicatorsLen[3])) return -2;
-    if (!matchSequence(endBuf, frameIndicatorsSeq[3], frameIndicatorsLen[3])) return -1;
+    return rs->read();
 #endif
+}
 
-    LOG_DEBUG_TS("LD2420:");
-    LOG_DEBUG(frameBufferBytesRead);
-    LOG_DEBUG(":");
-
-    uint8_t id = 0;
-    for (size_t i = 0; i < static_cast<size_t>(frameBufferBytesRead) && id < dataTargetsCount; i += dataTargetSize, ++id) {
-        rt[id].setValid(false);
-        if (i + dataTargetSize <= static_cast<size_t>(frameBufferBytesRead)) {
-            rt[id].setFromRawBytes(frameBuffer + i,
-                                   frameBufferBytesRead - static_cast<int>(i),
-                                   id);
-            LOG_DEBUG(rt[id].format().c_str());
-            LOG_DEBUG(" ");
+// Simple mode sends separate presence and range lines. A range alone
+// cannot turn a previous OFF into a detection.
+bool LD2420::parseStatusLine(const char* line)
+{
+    if (strcmp(line, "OFF") == 0) {
+        rt[0] = RadarTarget();
+    } else if (strcmp(line, "ON") == 0) {
+        rt[0].setValid();
+    } else if (strncmp(line, "Range ", 6) == 0 && line[6] && rt[0].isValid()) {
+        uint32_t cm = 0;
+        for (const char* p = line + 6; *p; ++p) {
+            if (*p < '0' || *p > '9') return false;
+            cm = cm * 10 + (*p - '0');
+            if (cm > INT16_MAX) return false;
         }
+        rt[0].d = static_cast<int16_t>(cm);
+    } else {
+        return false;
     }
-    LOG_DEBUG("\n");
+    return true;
+}
 
-    return id;
+bool LD2420::update()
+{
+    if (!rs) return false;
+    char line[16];
+    size_t used = 0;
+    uint32_t header = 0;
+    const unsigned long start = millis();
+    while (millis() - start < 1000) {
+        const int byte = readReportByte();
+        if (byte < 0) {
+            delay(1);
+            continue;
+        }
+        header = (header << 8) | static_cast<uint8_t>(byte);
+        if (header == 0xF4F3F2F1UL) {
+            used = 0;
+            if (parseRadarFrame() < 0) continue;
+        } else if (byte == '\n') {
+            line[used] = '\0';
+            used = 0;
+            if (!parseStatusLine(line)) continue;
+        } else {
+            if (byte == '\r') continue;
+            if (byte >= 32 && byte < 127 && used < sizeof(line) - 1)
+                line[used++] = static_cast<char>(byte);
+            else
+                used = 0;
+            continue;
+        }
+        countValidTargets();
+#if LD245X_USE_CIRCULAR_BUFFER && LD245X_ENABLE_PERFORMANCE_STATS
+        ++framesProcessed;
+#endif
+        return true;
+    }
+    return false;
+}
+
+int LD2420::parseRadarFrame()
+{
+    if (!rs) return -1;
+    // Energy mode has 35 payload bytes: presence, range and 16 gates.
+    const size_t payload = 35;
+    const size_t total = 2 + payload + 4;
+    const unsigned long start = millis();
+    for (size_t pos = 0; pos < total;) {
+        if (millis() - start >= 100) return -1;
+        const int byte = readReportByte();
+        if (byte < 0) {
+            delay(1);
+            continue;
+        }
+        frameBuffer[pos++] = static_cast<uint8_t>(byte);
+        if (pos == 2 && word(frameBuffer[1], frameBuffer[0]) != payload) return -1;
+    }
+    if (!matchSequence(frameBuffer + 2 + payload, frameIndicatorsSeq[3], 4)) return -1;
+    const uint16_t cm = word(frameBuffer[4], frameBuffer[3]);
+    if (frameBuffer[2] > 1 || (frameBuffer[2] && cm > INT16_MAX)) return -1;
+    rt[0] = RadarTarget();
+    if (frameBuffer[2]) {
+        rt[0].setValid();
+        rt[0].d = static_cast<int16_t>(cm);
+    }
+    return frameBuffer[2];
 }
 
 /* --------------------------------------------------------------------- */

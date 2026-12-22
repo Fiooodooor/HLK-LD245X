@@ -94,8 +94,34 @@ static void testLD2420() {
     assert(uart.tx.empty());
 }
 
+static void testPresence() {
+    HardwareSerial uart;
+    LD2420 sensor;
+    LD245X& radar = sensor;
+    radar.begin(uart, false);
+    const String reports = "ON\r\nRange 150\r\nOFF\r\n";
+    uart.rx.assign(reports.begin(), reports.end());
+    assert(radar.update() && radar.getNrValidTargets() == 1);
+    assert(radar.update() && radar.getTarget(0).d == 150);
+    assert(radar.update() && !radar.getTarget(0).isValid());
+
+    // Presence, distance in cm, then 16 little-endian energy values.
+    Bytes energy = {0xF4,0xF3,0xF2,0xF1, 35,0, 1,44,1};
+    energy.insert(energy.end(), 32, 0);
+    energy.insert(energy.end(), {0xF8,0xF7,0xF6,0xF5});
+    uart.rx = energy;
+    assert(radar.update() && radar.getTarget(0).d == 300);
+    uart.rx = energy;
+    uart.rx.back() = 0;
+    assert(!radar.update() && radar.getTarget(0).d == 300);
+    uart.rx = energy;
+    uart.rx[6] = 0;
+    assert(radar.update() && radar.getNrValidTargets() == 0 && !radar.getTarget(0).d);
+}
+
 int main() {
     testReports();
+    testPresence();
     testLD2420();
     testCommands();
 }
