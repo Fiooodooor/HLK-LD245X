@@ -1,10 +1,26 @@
 # Classes (KEYWORD1)
+LD2420	KEYWORD1
 LD2450	KEYWORD1
 LD2451	KEYWORD1
 LD245X	KEYWORD1
 RadarTarget	KEYWORD1
 
-# Instances (KEYWORD2)
+# Methods (KEYWORD2)
 begin	KEYWORD2
-read	KEYWORD2
-send	KEYWORD2
+update	KEYWORD2
+getTarget	KEYWORD2
+getNrValidTargets	KEYWORD2
+beginConfigurationSession	KEYWORD2
+endConfigurationSession	KEYWORD2
+queryFirmwareVersion	KEYWORD2
+queryZoneFilter	KEYWORD2
+getZone	KEYWORD2
+setZoneFilter	KEYWORD2
+setDetection	KEYWORD2
+queryDetection	KEYWORD2
+setSensitivity	KEYWORD2
+querySensitivity	KEYWORD2
+onTarget	KEYWORD2
+setOutputMode	KEYWORD2
+getGateEnergy	KEYWORD2
+readDebugMap	KEYWORD2

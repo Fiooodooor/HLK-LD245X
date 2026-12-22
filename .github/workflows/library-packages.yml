@@ -1,0 +1,47 @@
+name: Library packages
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['[0-9]+.[0-9]+.[0-9]+']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  packages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Match Arduino, PlatformIO and release tag
+        run: |
+          version=$(jq -er '.version' library.json)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          for field in name version; do
+            grep -Fx "$field=$(jq -er ".$field" library.json)" library.properties
+          done
+          header=$(jq -er '.headers' library.json)
+          grep -Fx "includes=$header" library.properties
+          test -f "src/$header"
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            test "$GITHUB_REF_NAME" = "$version"
+          fi
+      - name: Pack and install the PlatformIO archive
+        run: |
+          python3 -m venv "$RUNNER_TEMP/pio"
+          source "$RUNNER_TEMP/pio/bin/activate"
+          python -m pip install platformio==6.1.18
+          pio pkg pack -o "$RUNNER_TEMP/library.tar.gz" .
+          mkdir "$RUNNER_TEMP/installed"
+          pio pkg install --library "file://$RUNNER_TEMP/library.tar.gz" --storage-dir "$RUNNER_TEMP/installed"
+          lib="$RUNNER_TEMP/installed/HLK-LD245X"
+          diff -r src "$lib/src"
+          diff -r examples "$lib/examples"
+          for file in library.json library.properties LICENSE keywords.txt; do
+            cmp "$file" "$lib/$file"
+          done
