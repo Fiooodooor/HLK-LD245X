@@ -36,6 +36,7 @@ public:
   uint16_t res;   // resolution
   uint8_t  snr;   // signal-to-noise ratio
   bool     valid; // is valid target
+  uint8_t  directionByte = 0xFF; // LD2451 report byte, also available at zero speed
 
 protected:
   static inline int16_t decodeSignedMag(uint8_t low, uint8_t high) {

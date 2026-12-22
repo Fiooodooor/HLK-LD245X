@@ -327,8 +327,6 @@ bool LD245X::send(LD245X_Commands cmd, const uint8_t* payload, size_t payload_le
 
     // LD2420 has a separate command set, even where command IDs overlap.
     if (_sensorModel == SensorModel::LD2420) return false;
-    if (_sensorModel == SensorModel::LD2451 &&
-        (cmd == LD245X_Commands::SetBluetooth || cmd == LD245X_Commands::QueryMAC)) return false;
     if (cmd >= LD245X_Commands::_Count) {
         LOG_ERROR_FTS("Invalid command enum: %d\n", static_cast<int>(cmd));
         return false;

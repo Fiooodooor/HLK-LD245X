@@ -44,6 +44,7 @@ static void testReports() {
     uart.rx = {0xF4,0xF3,0xF2,0xF1, 12,0, 2,1, 138,40,0,60,21, 118,30,1,60,15, 0xF8,0xF7,0xF6,0xF5};
     assert(cars.update() && cars.getNrValidTargets() == 2);
     assert(cars.getTarget(0).v == 60 && cars.getTarget(1).v == -60);
+    assert(cars.getTarget(0).directionByte == 0 && cars.getTarget(1).directionByte == 1);
     uart.rx = {0xF4,0xF3,0xF2,0xF1, 7,0, 2,1, 138,40,0,60,21, 0xF8,0xF7,0xF6,0xF5};
     assert(!cars.update() && cars.getNrValidTargets() == 2);
     uart.rx = {0xF4,0xF3,0xF2,0xF1, 7,0, 1,1, 138,40,0,60,21, 0xF8,0xF7,0xF6,0xF5};
@@ -84,7 +85,6 @@ static void testVehicles() {
     LD2451 cars;
     cars.begin(uart, false);
     using Direction = LD2451::Direction;
-    assert(!cars.setBluetoothEnabled() && !cars.queryMacAddress());
     assert(!cars.setDetection({9, Direction::Both, 1, 0}));
     assert(!cars.setDetection({10, Direction::Both, 121, 0}));
     assert(!cars.setSensitivity({0, 0}) && !cars.setSensitivity({2, 2}));

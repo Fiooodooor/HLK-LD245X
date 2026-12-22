@@ -7,8 +7,12 @@ int main() {
     RadarTarget t(nullptr, 0);
     assert(!t.isValid() && t.toJson().empty() && t.format().empty());
     assert(t.toJson(false).find("\"valid\":false") != String::npos);
+    const uint8_t stopped[] = {128, 40, 1, 0, 21};
+    assert(t.setFromRaw5Bytes(stopped, sizeof(stopped)) == 0);
+    assert(t.v == 0 && t.directionByte == 1 && t.snr == 21);
     const uint8_t sample[] = {100, 0, 100, 128, 0, 0, 255, 255};
     assert(t.setFromRawBytes(sample, sizeof(sample)) == 0);
+    assert(t.directionByte == 0xFF);
     assert(t.angle == -45 && t.d == 141 && t.isValid());
     assert(t.toJson().find("\"resolution\":65535") != String::npos);
     const uint8_t left[] = {100, 0, 0, 0, 0, 0, 1, 0};

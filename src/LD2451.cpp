@@ -22,7 +22,7 @@ LD2451::LD2451()
 void LD2451::setFactorySetting()
 {
     _baudRate = BaudRate::BAUD_115200;
-    _bluetoothEnabled = false;
+    _bluetoothEnabled = true;
 }
 
 namespace {
