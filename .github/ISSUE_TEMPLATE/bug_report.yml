@@ -1,0 +1,35 @@
+name: Bug report
+description: Report a build error, unexpected sensor reading or other defect.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For potential vulnerabilities, follow the [security policy](https://github.com/Fiooodooor/HLK-LD245X/security/policy) privately.
+        Remove device identifiers and personal information from logs.
+  - type: textarea
+    id: environment
+    attributes:
+      label: Hardware and software
+      description: Include the library version or commit, sensor model and firmware, board, Arduino core, IDE or CLI version and UART settings.
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Expected and observed behavior
+      description: Include units for measurements and whether the problem is intermittent.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps or minimal sketch
+      description: Include any changed build flags and the smallest example that shows the problem.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Sanitized output
+      description: Paste the first compiler error or a short UART capture in hexadecimal if available.
+      render: text

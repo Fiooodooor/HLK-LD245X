@@ -1,65 +1,55 @@
-# HLK-LD245X Tests
+# Testing HLK-LD245X
 
-This directory contains unit tests for the HLK-LD245X library.
+Run the following commands from the repository root. Native tests use C++17 and the Arduino stubs in `test/stubs`. Board builds use the real Arduino cores. Neither step requires an attached sensor.
 
-## Running Tests
+## Native build
 
-### Desktop Testing (Native C++)
+Use CMake 3.20 or newer with GCC, Clang or Visual Studio.
 
-Run the native tests on a desktop system with a C++17 compiler.
-
-```bash
-cd test
-g++ -std=c++17 test_circular_buffer.cpp -o test_circular_buffer
-./test_circular_buffer
-g++ -std=c++17 -Wall -Wextra -Istubs -DARDUINO=100 -DFORCE_HARDWARE_SERIAL \
-  test_ld2450_zones.cpp ../src/LD2450.cpp ../src/LD245X.cpp ../src/RadarTarget.cpp \
-  -o test_ld2450_zones
-g++ -std=c++17 -Wall -Wextra -Istubs -DARDUINO=100 -DFORCE_HARDWARE_SERIAL -DDEBUG_LEVEL=5 \
-  test_debug_output.cpp ../src/LD2450.cpp ../src/LD245X.cpp ../src/RadarTarget.cpp \
-  -o test_debug_output
-./test_ld2450_zones
-./test_debug_output
-for mode in 0 1; do
-  g++ -std=c++17 -Wall -Wextra -Istubs -DARDUINO=100 -DLD245X_USE_INTEGER_MATH=$mode \
-    test_radar_target.cpp ../src/RadarTarget.cpp -o test_radar_target && ./test_radar_target
-  g++ -std=c++17 -Wall -Wextra -Istubs -DARDUINO=100 -DFORCE_HARDWARE_SERIAL \
-    -DLD245X_USE_CIRCULAR_BUFFER=$mode -DLD245X_RX_BUFFER_SIZE=128 \
-    test_driver.cpp ../src/*.cpp -o test_driver && ./test_driver
-done
+```sh
+cmake -S test -B build -DCMAKE_BUILD_TYPE=Debug
+cmake --build build --config Debug --parallel 2
+ctest --test-dir build -C Debug --output-on-failure --no-tests=error
 ```
 
-### Arduino Testing
+Warnings fail the build. Tests keep assertions active in optimized builds. The ten CTest cases cover the following behavior.
 
-For Arduino-specific tests, you can use frameworks like:
-- [ArduinoUnit](https://github.com/mmurdoch/arduinounit)
-- [Unity](https://github.com/ThrowTheSwitch/Unity)
-- [AUnit](https://github.com/bxparks/AUnit)
+| Cases | What they check |
+| --- | --- |
+| `circular_buffer` | Wrapping, searches, partial operations and statistics |
+| `zones` | All 65,536 signed words, exact C1/C2 bytes, cached settings, zone JSON and live tracking |
+| `debug_output`, `debug_avr` | Redirection across driver files and the AVR formatting path |
+| `target_integer_0`, `target_integer_1` | Both bearing calculations, invalid targets, exact sizes and short JSON buffers |
+| `driver_default`, `driver_minimal` | Default settings and a build without logging, performance counters or fast math |
+| `driver_ring_0`, `driver_ring_1` | Direct UART reads and a 128-byte ring, including a response larger than the ring |
 
-## Test Coverage
+The driver suite also checks 512 frame offsets, back-to-back tracking and command replies, sparse and empty reports, and LD2420 status lines and energy frames.
 
-- `test_driver.cpp` - Checks all three sensors with and without the ring buffer.
-  Covers sparse detections, empty reports, synchronization after noise, malformed
-  acknowledgements, LD2420 presence lines, range and energy packets. CI also runs
-  these tests with AddressSanitizer and UndefinedBehaviorSanitizer.
-- `test_radar_target.cpp` - Checks bearings in both math modes, invalid targets,
-  exact output sizes and truncated JSON arrays.
+## Sanitizers and lint
 
-- `test_debug_output.cpp` - Checks the default output, redirection across driver files and restoration
-- `test_ld2450_zones.cpp` - Exercises the driver with a simulated UART
-  - Exact C2 command bytes for all three zones, including negative coordinates
-  - Reading all three zones from C1 and retaining settings after invalid replies
-  - Sign-magnitude decoding of live LD2450 targets
-- `test_circular_buffer.cpp` - Tests for the CircularBuffer template class
-  - Write/read operations
-  - Wraparound behavior
-  - Pattern finding
-  - Bulk operations
-  - Discard functionality
+On Linux with Clang, use a separate build directory for AddressSanitizer and UndefinedBehaviorSanitizer.
 
-## Future Tests
+```sh
+cmake -S test -B build/sanitize -DCMAKE_CXX_COMPILER=clang++ -DLD245X_SANITIZE=ON
+cmake --build build/sanitize --parallel 2
+ctest --test-dir build/sanitize --output-on-failure
+clang-tidy src/*.cpp -- -std=c++17 -DARDUINO=100 -DFORCE_HARDWARE_SERIAL -Itest/stubs
+arduino-lint --project-type library --compliance specification --library-manager update
+go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.10
+```
 
-Planned test coverage:
-- Replay UART captures from multiple firmware revisions
-- Performance benchmarks
-- Edge cases and error handling
+## Arduino builds
+
+Install Arduino CLI and the board packages listed in [the Arduino workflow](../.github/workflows/arduino-compile.yml). For a single Mega build, run the following commands.
+
+```sh
+arduino-cli core update-index
+arduino-cli core install arduino:avr
+arduino-cli compile --fqbn arduino:avr:mega --library . --warnings more examples/LD2450
+```
+
+CI builds LD2420, LD2450 and LD2451 on Arduino Mega, ESP32, XIAO ESP32-C3 and ESP8266. For hardware verification, record the board, sensor firmware, UART settings and library revision. Confirm detection and disappearance, then check configuration readback. Add sanitized byte fixtures for any protocol fixes.
+
+## Automated checks
+
+Pull requests and pushes to `main` run native tests, Arduino builds, lint and CodeQL. CodeQL builds the native drivers in both buffer modes and scans GitHub Actions. The scheduled scan runs weekly. Dependabot checks pinned GitHub Actions weekly.
