@@ -131,13 +131,16 @@ static void testVehicles() {
     report.insert(report.end(), {0xF8,0xF7,0xF6,0xF5});
     uart.rx = report;
     assert(cars.update() && cars.hasApproachAlarm() && cars.getReportedTargetCount() == 26);
-    assert(cars.getNrValidTargets() == 3 && ids.size() == 26 && ids.back() == 25);
+    assert(cars.getNrValidTargets() == 5 && ids.size() == 26 && ids.back() == 25);
+    assert(cars.getSensorSupportedTargetCount() == 5 && cars.getTarget(4).id == 4);
+    assert(cars.getTarget(4).isValid() && !cars.getTarget(5).isValid());
     uart.rx = report;
     uart.rx[7] = 0;
     uart.rx[10] = 2;
     assert(!cars.update() && cars.hasApproachAlarm() && ids.size() == 26);
     uart.rx = {0xF4,0xF3,0xF2,0xF1,2,0,0,0,0xF8,0xF7,0xF6,0xF5};
     assert(cars.update() && !cars.hasApproachAlarm() && cars.getReportedTargetCount() == 0);
+    assert(!cars.getTarget(4).isValid() && cars.getNrValidTargets() == 0);
 }
 
 static void testConfiguration() {

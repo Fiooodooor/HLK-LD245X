@@ -30,7 +30,7 @@ public:
     bool hasApproachAlarm() const { return approachAlarm; }
     uint8_t getReportedTargetCount() const { return reportedCount; }
 
-    // Receive every record in a verified frame, including those beyond the three cached slots.
+    // Receive every record in a verified frame, including those beyond the five cached slots.
     using TargetHandler = void (*)(const RadarTarget& target, void* context);
     void onTarget(TargetHandler handler, void* context = nullptr) {
         targetHandler = handler;

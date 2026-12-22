@@ -30,7 +30,7 @@ public:
   void setValid(bool isValid = true) { valid = isValid; };
   bool isValid() const { return valid; };
 
-  uint8_t  id;    // 0, 1, 2
+  uint8_t  id;    // Zero-based report index
   int16_t  x, y, v, d; // Position x,y; velocity, distance
   int16_t  angle; // angle [degrees]
   uint16_t res;   // resolution

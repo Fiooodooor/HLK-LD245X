@@ -27,7 +27,7 @@ namespace esphome::ld245x {
 #define LD2450_DEFAULT_RETRY_COUNT_FOR_WAIT_FOR_MSG 1000
 
 #define LD2451_RADAR_MAX_RANGE 100 // m
-#define LD2451_MAX_SENSOR_TARGETS 3
+#define LD2451_MAX_SENSOR_TARGETS 5
 #define LD2451_TARGET_SIZE 5
 #define LD2451_SERIAL_BUFFER 256
 #define LD2451_SERIAL_SPEED 115200
@@ -170,7 +170,7 @@ protected:
     bool  sendRawCommand(LD245X_Commands cmd, const uint8_t* payload = nullptr, size_t payload_len = 0);
     void  setNameString(const char* name = nullptr);
 
-    static constexpr uint8_t MAX_TARGETS = 3;
+    static constexpr uint8_t MAX_TARGETS = LD2451_MAX_SENSOR_TARGETS;
 
     /* ----- data ------------------------------------------------------ */
     Stream* rs = nullptr;

@@ -14,7 +14,7 @@ This Arduino library reads Hi-Link radar reports and sends configuration command
 | LD2420 | Presence and range from status lines or binary energy reports | 115200 | cm |
 
 See the [UART protocol guide](PROTOCOLS.md) for the command matrix, units,
-firmware differences and examples. LD2451 caches three targets and can deliver
+firmware differences and examples. LD2451 caches five targets and can deliver
 every record to a callback. LD2420 support is experimental. It includes status
 lines, 16 gate energies and a caller-supplied debug map buffer. Check the baud
 rate for your firmware.

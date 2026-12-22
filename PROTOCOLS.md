@@ -6,6 +6,8 @@ All command numbers below are hexadecimal. Multi-byte integers use little-endian
 
 ## LD2450 and LD2451
 
+The common driver stores five target slots. Compared with a three-slot build using the same target fields, this costs two extra `RadarTarget` objects per driver (32 bytes on Arduino Mega). LD2450 still exposes three slots and LD2420 exposes one. Size application arrays using the model constants and rebuild both the library and sketch after upgrading.
+
 The command sets follow Hi-Link's [LD2450 V1.03](https://r0.hlktech.com/download/HLK-LD2450-24G/1/LD2450%20%E4%B8%B2%E5%8F%A3%E9%80%9A%E4%BF%A1%E5%8D%8F%E8%AE%AE%20V1.03.pdf) and [LD2451 V1.03](https://h.hlktech.com/download/HLK-LD2451-24G/1/LD2451%20%E4%B8%B2%E5%8F%A3%E9%80%9A%E4%BF%A1%E5%8D%8F%E8%AE%AE%20V1.03.pdf).
 
 | Model | Commands | API |
@@ -43,7 +45,7 @@ if (radar.beginConfigurationSession()) {
 
 - `setDetection({100, LD2451::Direction::Approaching, 5, 2})` selects 100 m, approaching vehicles, at least 5 km/h and a 2 s absence delay. The wire fields accept 10 through 255 m, Away/Approaching/Both, 0 through 120 km/h and 0 through 255 s. The encoding range does not guarantee detection beyond the rated 100 m.
 - `setSensitivity({2, 8})` requires two consecutive hits. Valid counts are 1 through 10. Level 0 selects the firmware default. Levels 3 through 8 reduce sensitivity as the number increases.
-- After `update()`, read `hasApproachAlarm()` and `getReportedTargetCount()`. The normal API caches up to three targets. Register `onTarget(handler, context)` for every record, in wire order, up to 102 records in the 512-byte payload. The handler takes `(const RadarTarget&, void*)`. Copy the record before returning and avoid calling back into the same driver.
+- After `update()`, read `hasApproachAlarm()` and `getReportedTargetCount()`. The normal API caches up to five vehicles, matching [Hi-Link's selection guide](https://www.hlktech.com/en/NewsInfo-276.html). Register `onTarget(handler, context)` for every record, in wire order, up to 102 records in the 512-byte payload. The handler takes `(const RadarTarget&, void*)`. Copy the record before returning and avoid calling back into the same driver.
 - Distance is in m, angle in degrees and speed in km/h. The English table and worked example use direction byte 0 for approach (positive speed) and 1 for departure (negative speed). A translated table reverses these labels. `directionByte` preserves the raw field even at zero speed. Configuration direction codes are separate.
 - A0 requires all 12 payload bytes including command and status. The V1.03 example prints a length of 11 beside 12 bytes. A truncated version is rejected.
 
