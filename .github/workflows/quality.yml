@@ -1,0 +1,60 @@
+name: Code quality
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
+      - name: Check GitHub Actions syntax and shell scripts
+        run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.10 -color
+      - name: Check Dependabot YAML and required structure
+        run: |
+          ruby -ryaml -e '
+            config = YAML.safe_load_file(".github/dependabot.yml")
+            abort "Expected a version 2 Dependabot configuration" unless config["version"] == 2
+            abort "Missing GitHub Actions updates" unless config.fetch("updates").any? {
+              |u| u["package-ecosystem"] == "github-actions" && u["directory"] == "/"
+            }'
+      - name: Check source whitespace and file modes
+        run: |
+          if git grep -nE "[[:blank:]]+$" -- src test examples .github; then
+            exit 1
+          fi
+          if git ls-files --stage -- src test examples | grep '^100755 '; then
+            exit 1
+          fi
+      - name: Check Arduino library metadata and layout
+        uses: arduino/arduino-lint-action@9a3603836c75e41753e531167395edeb90ba5dae # v3.0.0
+        with:
+          project-type: library
+          compliance: specification
+          library-manager: update
+
+  clang-tidy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
+      - name: Check all driver translation units
+        run: |
+          clang-tidy --version
+          clang-tidy src/*.cpp -- -std=c++17 -DARDUINO=100 -DFORCE_HARDWARE_SERIAL -Itest/stubs
