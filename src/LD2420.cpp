@@ -180,8 +180,9 @@ bool LD2420::queryFirmwareVersion()
     if (!strLen || strLen > frameBufferBytesRead - 6 || strLen >= sizeof(ld2420_firmware_string))
         return false;
 
-    snprintf(ld2420_firmware_string, sizeof(ld2420_firmware_string),
-             "%.*s", static_cast<int>(strLen), reinterpret_cast<const char*>(frameBuffer + 6));
+    // AVR libc does not support a variable precision in printf.
+    memcpy(ld2420_firmware_string, frameBuffer + 6, strLen);
+    ld2420_firmware_string[strLen] = '\0';
     LOG_INFO_FTS("LD2420 firmware: %s\n", ld2420_firmware_string);
 
     return true;
@@ -266,16 +267,19 @@ int LD2420::readLD2420Response()
 
         if (intraLen > sizeof(frameBuffer)) return -4;
 
-        unsigned long payloadStart = millis();
-        while (rxBuffer.available() < intraLen + frameIndicatorsLen[1]) {
+        // Drain partial payloads to leave room for the rest of the response.
+        const unsigned long payloadStart = millis();
+        size_t received = 0;
+        while (received < intraLen || rxBuffer.available() < frameIndicatorsLen[1]) {
             if (millis() - payloadStart > 500) return -5;
-            fillRxBuffer();
-            delay(1);
+            if (rxBuffer.isEmpty() || received == intraLen) {
+                if (!fillRxBuffer()) delay(1);
+            }
+            const size_t remaining = intraLen - received;
+            const size_t available = rxBuffer.available();
+            received += rxBuffer.read(frameBuffer + received, available < remaining ? available : remaining);
         }
-
-        size_t read = rxBuffer.read(frameBuffer, intraLen);
-        if (read != intraLen) return -5;
-        frameBufferBytesRead = static_cast<int>(read);
+        frameBufferBytesRead = static_cast<int>(received);
 
         uint8_t tail[8] = {};
         int tailRead = rxBuffer.read(tail, frameIndicatorsLen[1]);
@@ -290,13 +294,19 @@ int LD2420::readLD2420Response()
     }
     return -1;
 #else
-    unsigned long start = millis();
+    const unsigned long start = millis();
+    uint8_t matched = 0;
     while (millis() - start < 1000) {
-        if (rs->available() < 4) continue;
-
-        uint8_t hdr[4];
-        if (rs->readBytes(hdr, 4) != 4 || memcmp(hdr, frameIndicatorsSeq[0], 4) != 0)
+        const int byte = rs->read();
+        if (byte < 0) {
+            delay(1);
             continue;
+        }
+        // A partial FD FC FB FA can be followed immediately by a new FD.
+        if (byte == frameIndicatorsSeq[0][matched]) ++matched;
+        else matched = byte == frameIndicatorsSeq[0][0] ? 1 : 0;
+        if (matched < frameIndicatorsLen[0]) continue;
+        matched = 0;
 
         uint8_t lenBuf[2];
         if (rs->readBytes(lenBuf, 2) != 2) return -3;

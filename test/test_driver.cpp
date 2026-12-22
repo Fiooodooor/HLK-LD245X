@@ -98,7 +98,15 @@ static void testLD2420() {
     uart.rx = ack(0x11);
     assert(!radar.endConfigurationSession());
     uart.rx = ack(0xFE);
+    uart.rx.insert(uart.rx.begin(), {0x22, 0xFD, 0xFC}); // header after unaligned noise
     assert(radar.endConfigurationSession());
+    uart.tx.clear();
+    // The full 32-parameter reply plus framing exceeds a 128-byte RX ring.
+    const uint8_t names[64] = {};
+    uint8_t values[128] = {};
+    uart.rx = ack(0x08, Bytes(128, 42));
+    assert(radar.readABDParameters(names, 32, values, sizeof(values)));
+    assert(values[0] == 42 && values[127] == 42);
     uart.tx.clear();
     const uint8_t oversized[245] = {};
     assert(!radar.configureSystemParameters(oversized, sizeof(oversized)));
