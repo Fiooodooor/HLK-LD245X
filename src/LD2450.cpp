@@ -204,17 +204,19 @@ bool LD2450::setZoneFilter(ZoneFiltering zf, ZoneCoordinates z1, ZoneCoordinates
     LOG_INFO_TS("Setting zone filtering... \n");
     uint8_t payload[26] = {0};
     payload[0] = static_cast<uint8_t>(zf);
-    ZoneCoordinates tmp[3] = {z1, z2, z3};
+    const ZoneCoordinates tmp[3] = {z1, z2, z3};
 
-    for(uint8_t i = 2, j = 0; i < sizeof(payload) && j < 3; i+=8, ++j) {
-        payload[i]   = lowByte(encodeSignedWord(tmp[j].x1));
-        payload[i+1] = highByte(encodeSignedWord(tmp[j].x1));
-        payload[i+2] = lowByte(encodeSignedWord(tmp[j].y1));
-        payload[i+3] = highByte(encodeSignedWord(tmp[j].y1));
-        payload[i+4] = lowByte(encodeSignedWord(tmp[j].x2));
-        payload[i+5] = highByte(encodeSignedWord(tmp[j].x2));
-        payload[i+6] = lowByte(encodeSignedWord(tmp[j].y2));
-        payload[i+7] = highByte(encodeSignedWord(tmp[j].y2));
+    auto writeCoordinate = [](uint8_t* data, int16_t value) {
+        const uint16_t raw = encodeSignedWord(value);
+        data[0] = lowByte(raw);
+        data[1] = highByte(raw);
+    };
+    for (uint8_t i = 0; i < 3; ++i) {
+        uint8_t* zone = payload + 2 + i * 8;
+        writeCoordinate(zone, tmp[i].x1);
+        writeCoordinate(zone + 2, tmp[i].y1);
+        writeCoordinate(zone + 4, tmp[i].x2);
+        writeCoordinate(zone + 6, tmp[i].y2);
     }
 
     if (send(LD245X_Commands::SetZoneFilter, payload, sizeof(payload))) {

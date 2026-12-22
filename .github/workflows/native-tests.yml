@@ -28,11 +28,15 @@ jobs:
       - name: Compile tests
         run: |
           g++ -std=c++17 -Wall -Wextra test_circular_buffer.cpp -o test_circular_buffer
+          g++ -std=c++17 -Wall -Wextra -Istubs -DARDUINO=100 -DFORCE_HARDWARE_SERIAL \
+            test_ld2450_zones.cpp ../src/LD2450.cpp ../src/LD245X.cpp ../src/RadarTarget.cpp \
+            -o test_ld2450_zones
 
       - name: Run tests
         id: run-tests
         run: |
           ./test_circular_buffer
+          ./test_ld2450_zones
 
       - name: Test summary
         if: always()

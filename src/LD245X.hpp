@@ -135,10 +135,8 @@ public:
 
     static inline uint16_t encodeSignedWord(int16_t value)
     {
-        if (value < 0) {
-            return static_cast<uint16_t>(-value) | 0x8000u;
-        }
-        return static_cast<uint16_t>(value) & 0x7FFFu;
+        // Conversion to unsigned is modulo 2^16, including INT16_MIN on AVR.
+        return static_cast<uint16_t>(value);
     }
 
     static inline int16_t decodeSignedWord(uint8_t low, uint8_t high)
