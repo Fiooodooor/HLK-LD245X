@@ -176,8 +176,9 @@ bool LD2420::queryFirmwareVersion()
     uint16_t retVal = word(frameBuffer[3], frameBuffer[2]);
     if (retCmd != 0x0100 || retVal != 0) return false;
 
-    uint16_t strLen = word(frameBuffer[5], frameBuffer[4]);
-    if (!strLen || strLen > frameBufferBytesRead - 6 || strLen >= sizeof(ld2420_firmware_string))
+    const size_t strLen = word(frameBuffer[5], frameBuffer[4]);
+    const size_t available = static_cast<size_t>(frameBufferBytesRead - 6);
+    if (!strLen || strLen > available || strLen >= sizeof(ld2420_firmware_string))
         return false;
 
     // AVR libc does not support a variable precision in printf.
