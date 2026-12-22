@@ -163,7 +163,6 @@ bool LD2450::queryZoneFilter()
     LOG_DEBUG_TS("ZoneFiltering ");
     if (frameBuffer[4] == 0x00) {
         _zoneFiltering = ZoneFiltering::Disabled;
-    for (auto& zone : _zones) zone = ZoneCoordinates();
         LOG_DEBUG("Disabled, ");
     }
     else if (frameBuffer[4] == 0x01) {

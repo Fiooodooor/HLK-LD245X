@@ -79,6 +79,39 @@ static void testFrameBoundaries() {
     }
 }
 
+static void testConfiguration() {
+    HardwareSerial uart;
+    LD2450 radar;
+    radar.begin(uart, false);
+    uart.rx = ack(0xFF, {1,0,64,0});
+    assert(radar.beginConfigurationSession());
+    assert(uart.tx == Bytes({0xFD,0xFC,0xFB,0xFA,4,0,0xFF,0,1,0,4,3,2,1}));
+    assert(radar.getProtocolVersion() == 1 && radar.getCommandBufferSize() == 64);
+    uart.rx = ack(0xFF, {2,0});
+    assert(!radar.beginConfigurationSession() && radar.getProtocolVersion() == 1);
+    uart.rx = ack(0xA0, {0,0,2,1,0x16,0x24,6,0x22});
+    assert(radar.queryFirmwareVersion() && String(radar.getFirmwareString()) == "V1.02.22062416");
+    uart.rx = ack(0x80);
+    assert(radar.setSingleTargetTracking());
+    assert(radar.getTargetTrackingMode() == TrackingMode::SingleTargetTracking);
+    uart.rx = ack(0x90);
+    assert(radar.setMultiTargetTracking());
+    assert(radar.getTargetTrackingMode() == TrackingMode::MultiTargetTracking);
+    uart.tx.clear();
+    uart.rx = ack(0xA4);
+    assert(radar.setBluetoothEnabled());
+    assert(uart.tx == Bytes({0xFD,0xFC,0xFB,0xFA,4,0,0xA4,0,1,0,4,3,2,1}));
+    uart.rx = ack(0xA1);
+    assert(radar.setSerialPortBaudRate(BaudRate::BAUD_115200));
+    uart.rx = ack(0xA2);
+    assert(radar.restoreFactorySetting());
+    ZoneCoordinates zone;
+    assert(radar.getZoneFilteringMode() == ZoneFiltering::Disabled);
+    assert(radar.getZone(2, zone) && !radar.getZone(3, zone));
+    uart.rx = ack(0xFE);
+    assert(radar.endConfigurationSession());
+}
+
 static void testCommands() {
     HardwareSerial uart;
     LD2450 radar;
@@ -169,6 +202,7 @@ int main() {
     testFrameBoundaries();
     testPresence();
     testLD2420();
+    testConfiguration();
     testCommands();
 #ifdef DEBUG_DISABLE_ALL
     assert(Serial.text.empty());

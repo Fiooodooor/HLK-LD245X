@@ -22,10 +22,10 @@ public:
     int parseRadarFrame() override;
 
     // === LD2420-specific command-mode functions (official spec) ===
-    bool beginConfigurationSession();           // Open command mode (3-step procedure)
-    bool endConfigurationSession();             // Disable command mode
+    bool beginConfigurationSession() override;           // Open command mode (3-step procedure)
+    bool endConfigurationSession() override;             // Disable command mode
 
-    bool queryFirmwareVersion();                // 0x0000 Read version
+    bool queryFirmwareVersion() override;                // 0x0000 Read version
 
     // Register access (0x0001 / 0x0002)
     bool writeRegister(uint16_t chipAddr, const uint16_t* addrDataPairs, uint8_t numPairs);
@@ -50,6 +50,7 @@ public:
     // Custom command range (0x0060–0x00A0)
     bool sendCustomCommand(uint16_t cmd, const uint8_t* payload = nullptr, size_t payload_len = 0);
 
+    const char* getFirmwareString() const override { return ld2420_firmware_string; }
     const char* getLD2420FirmwareString() const { return this->ld2420_firmware_string; }
 
 private:

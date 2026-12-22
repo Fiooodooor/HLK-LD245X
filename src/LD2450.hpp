@@ -43,6 +43,13 @@ public:
     bool setZoneFilter(ZoneFiltering zf);
     bool setZoneFilter(ZoneFiltering zf, ZoneCoordinates z1, ZoneCoordinates z2, ZoneCoordinates z3);
     const char* getZoneFilter();
+    TrackingMode getTargetTrackingMode() const { return _trackingMode; }
+    ZoneFiltering getZoneFilteringMode() const { return _zoneFiltering; }
+    bool getZone(uint8_t index, ZoneCoordinates& out) const {
+        if (index >= 3) return false;
+        out = _zones[index];
+        return true;
+    }
 
 protected:
     TrackingMode _trackingMode = TrackingMode::MultiTargetTracking;

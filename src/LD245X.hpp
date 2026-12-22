@@ -120,16 +120,19 @@ public:
     void  printTargets() const;
 
     const char* getNameString() const;
-    const char* getFirmwareString() const;
+    virtual const char* getFirmwareString() const;
+    uint16_t getFirmwareType() const { return firmwareType; }
+    uint16_t getProtocolVersion() const { return protocolVersion; }
+    uint16_t getCommandBufferSize() const { return commandBufferSize; }
     const char* getMacAddressString() const;
 
     /* ----- configuration helpers ------------------------------------- */
-    bool beginConfigurationSession();
-    bool endConfigurationSession();
-    bool queryFirmwareVersion();
+    virtual bool beginConfigurationSession();
+    virtual bool endConfigurationSession();
+    virtual bool queryFirmwareVersion();
     bool setSerialPortBaudRate(BaudRate baudRate);
     bool restoreFactorySetting();
-    bool rebootModule();
+    virtual bool rebootModule();
     bool setBluetoothEnabled(bool enabled=true);
     bool queryMacAddress();
 
@@ -176,7 +179,10 @@ protected:
 
     char name_string[20]     = {'\0'};
     char firmware_string[20] = {'\0'};
-    int16_t firmwareType     = {0};
+    uint16_t firmwareType = 0;
+    uint16_t protocolVersion = 0;
+    uint16_t commandBufferSize = 0;
+    bool parseConfigurationAck();
     uint8_t mac_bytes[6]     = {0};
     char    mac_string[18]   = {'\0'};
 

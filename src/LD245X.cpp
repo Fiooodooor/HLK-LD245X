@@ -308,7 +308,7 @@ int LD245X::readDataCommandAck()
               return 0;
             } else {
               LOG_DEBUG_TS("readCommand: ack=true, result=failed\n");
-              return -1;
+              return -6; // Matching negative ACK ends this transaction.
             }
         }
     }
@@ -325,6 +325,8 @@ bool LD245X::send(LD245X_Commands cmd, const uint8_t* payload, size_t payload_le
         return false;
     }
 
+    // LD2420 has a separate command set, even where command IDs overlap.
+    if (_sensorModel == SensorModel::LD2420) return false;
     if (cmd >= LD245X_Commands::_Count) {
         LOG_ERROR_FTS("Invalid command enum: %d\n", static_cast<int>(cmd));
         return false;
@@ -344,7 +346,9 @@ bool LD245X::send(LD245X_Commands cmd, const uint8_t* payload, size_t payload_le
     _lastCmd = cmd;
     unsigned long start = millis();
     while (millis() - start < 1000) {
-        if (read() == 0) return true;
+        const int result = read();
+        if (result == 0) return true;
+        if (result == -6) return false;
     }
     return false;
 }
@@ -455,7 +459,15 @@ bool LD245X::beginConfigurationSession()
 {
     LOG_INFO_TS("Entering configuration mode... \n");
     const uint8_t payload[] = {0x01, 0x00};
-    return send(LD245X_Commands::EnterConfig, payload, sizeof(payload));
+    return send(LD245X_Commands::EnterConfig, payload, sizeof(payload)) && parseConfigurationAck();
+}
+
+bool LD245X::parseConfigurationAck()
+{
+    if (frameBufferBytesRead < 8) return false;
+    protocolVersion = word(frameBuffer[5], frameBuffer[4]);
+    commandBufferSize = word(frameBuffer[7], frameBuffer[6]);
+    return true;
 }
 
 /* --------------------------------------------------------------------- */

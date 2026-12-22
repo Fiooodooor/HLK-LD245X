@@ -147,7 +147,7 @@ bool LD2420::beginConfigurationSession()
         LOG_ERROR_TS("LD2420: Second OPEN command failed\n");
         return false;
     }
-    if (readLD2420Response() == 0) {
+    if (readLD2420Response() == 0 && parseConfigurationAck()) {
         LOG_INFO_TS("LD2420: Command mode entered successfully\n");
         return true;
     }
