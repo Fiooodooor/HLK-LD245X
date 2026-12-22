@@ -79,6 +79,67 @@ static void testFrameBoundaries() {
     }
 }
 
+static void testVehicles() {
+    HardwareSerial uart;
+    LD2451 cars;
+    cars.begin(uart, false);
+    using Direction = LD2451::Direction;
+    assert(!cars.setBluetoothEnabled() && !cars.queryMacAddress());
+    assert(!cars.setDetection({9, Direction::Both, 1, 0}));
+    assert(!cars.setDetection({10, Direction::Both, 121, 0}));
+    assert(!cars.setSensitivity({0, 0}) && !cars.setSensitivity({2, 2}));
+    assert(uart.tx.empty());
+    uart.rx = ack(0x02);
+    assert(cars.setDetection({100, Direction::Approaching, 5, 2}));
+    assert(uart.tx == Bytes({0xFD,0xFC,0xFB,0xFA,6,0,2,0,100,1,5,2,4,3,2,1}));
+    uart.tx.clear();
+    LD2451::Detection detection{};
+    uart.rx = ack(0x12, {100,1,5,2});
+    assert(cars.queryDetection(detection));
+    assert(detection.maxDistanceM == 100 && detection.direction == Direction::Approaching &&
+           detection.minSpeedKmh == 5 && detection.noTargetDelayS == 2);
+    assert(uart.tx == Bytes({0xFD,0xFC,0xFB,0xFA,2,0,0x12,0,4,3,2,1}));
+    uart.rx = ack(0x12, {20,3,5,0});
+    assert(!cars.queryDetection(detection) && detection.maxDistanceM == 100);
+    uart.tx.clear();
+    uart.rx = ack(3);
+    assert(cars.setSensitivity({2,8}));
+    assert(uart.tx == Bytes({0xFD,0xFC,0xFB,0xFA,6,0,3,0,2,8,0,0,4,3,2,1}));
+    LD2451::Sensitivity sensitivity{};
+    uart.rx = ack(0x13, {1,0,0,0});
+    assert(cars.querySensitivity(sensitivity));
+    assert(sensitivity.consecutiveHits == 1 && sensitivity.snrLevel == 0);
+    uart.rx = ack(0x13, {2,8});
+    assert(!cars.querySensitivity(sensitivity) && sensitivity.consecutiveHits == 1);
+    uart.rx = ack(3);
+    uart.rx[8] = 1;
+    const auto success = ack(3);
+    uart.rx.insert(uart.rx.end(), success.begin(), success.end());
+    assert(!cars.setSensitivity({1,0})); // Do not skip a matching failure.
+    assert(cars.setSensitivity({1,0}));
+    uart.rx = ack(0xA0, {0x51,0x24,1,1,0x10,0x15,5,0x24});
+    assert(cars.queryFirmwareVersion() && cars.getFirmwareType() == 0x2451);
+    assert(String(cars.getFirmwareString()) == "V1.01.24051510");
+
+    Bytes ids;
+    cars.onTarget([](const RadarTarget& target, void* context) {
+        static_cast<Bytes*>(context)->push_back(target.id);
+    }, &ids);
+    // A synthetic N-record report spans more than one 128-byte RX buffer.
+    Bytes report{0xF4,0xF3,0xF2,0xF1,132,0,26,1};
+    for (int i = 0; i < 26; ++i) report.insert(report.end(), {138,40,0,60,21});
+    report.insert(report.end(), {0xF8,0xF7,0xF6,0xF5});
+    uart.rx = report;
+    assert(cars.update() && cars.hasApproachAlarm() && cars.getReportedTargetCount() == 26);
+    assert(cars.getNrValidTargets() == 3 && ids.size() == 26 && ids.back() == 25);
+    uart.rx = report;
+    uart.rx[7] = 0;
+    uart.rx[10] = 2;
+    assert(!cars.update() && cars.hasApproachAlarm() && ids.size() == 26);
+    uart.rx = {0xF4,0xF3,0xF2,0xF1,2,0,0,0,0xF8,0xF7,0xF6,0xF5};
+    assert(cars.update() && !cars.hasApproachAlarm() && cars.getReportedTargetCount() == 0);
+}
+
 static void testConfiguration() {
     HardwareSerial uart;
     LD2450 radar;
@@ -202,6 +263,7 @@ int main() {
     testFrameBoundaries();
     testPresence();
     testLD2420();
+    testVehicles();
     testConfiguration();
     testCommands();
 #ifdef DEBUG_DISABLE_ALL

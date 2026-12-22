@@ -38,6 +38,14 @@ void setup() {
 
   if (ld2451.beginConfigurationSession()) {
     ld2451.queryFirmwareVersion();
+    LD2451::Detection detection;
+    LD2451::Sensitivity sensitivity;
+    if (ld2451.queryDetection(detection))
+      LOG_INFO_FTS("Detection limit: %u m, minimum speed: %u km/h\n",
+                   detection.maxDistanceM, detection.minSpeedKmh);
+    if (ld2451.querySensitivity(sensitivity))
+      LOG_INFO_FTS("Trigger hits: %u, SNR level: %u\n",
+                   sensitivity.consecutiveHits, sensitivity.snrLevel);
     ld2451.endConfigurationSession();
   } else {
     LOG_WARN_TS("Configuration unavailable, listening for reports.\n");
@@ -50,6 +58,7 @@ void setup() {
 void loop()
 {
   if (!ld2451.update()) return;
+  if (ld2451.hasApproachAlarm()) LOG_SERIAL.println("Approaching vehicle");
   for (uint8_t i = 0; i < ld2451.getSensorSupportedTargetCount(); ++i) {
     const auto target = ld2451.getTarget(i);
     if (target.isValid()) LOG_SERIAL.println(target.format().c_str());

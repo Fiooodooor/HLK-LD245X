@@ -26,7 +26,7 @@ namespace esphome::ld245x {
 #define LD2450_SERIAL_SPEED 256000
 #define LD2450_DEFAULT_RETRY_COUNT_FOR_WAIT_FOR_MSG 1000
 
-#define LD2451_RADAR_MAX_RANGE 50  // m (50 meters)
+#define LD2451_RADAR_MAX_RANGE 100 // m
 #define LD2451_MAX_SENSOR_TARGETS 3
 #define LD2451_TARGET_SIZE 5
 #define LD2451_SERIAL_BUFFER 256
@@ -47,6 +47,10 @@ enum class LD245X_Commands : uint8_t {
     QueryMAC,
     QueryZoneFilter,
     SetZoneFilter,
+    SetDetection,
+    QueryDetection,
+    SetSensitivity,
+    QuerySensitivity,
     _Count
 };
 
@@ -70,6 +74,10 @@ static constexpr CommandDef COMMAND_TABLE[] = {
     { "QueryMAC",            0xA5, 2 },
     { "QueryZoneFilter",     0xC1, 0 },
     { "SetZoneFilter",       0xC2, 26 },
+    { "SetDetection",        0x02, 4 },
+    { "QueryDetection",      0x12, 0 },
+    { "SetSensitivity",      0x03, 4 },
+    { "QuerySensitivity",    0x13, 0 },
 };
 
 enum class SensorModel : uint8_t {
