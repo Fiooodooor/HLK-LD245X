@@ -19,6 +19,34 @@ every record to a callback. LD2420 support is experimental. It includes status
 lines, 16 gate energies and a caller-supplied debug map buffer. Check the baud
 rate for your firmware.
 
+## Live radar viewer
+
+Open the [Python viewer](tools/radar_viewer/README.md) on Windows or Linux to plot
+the examples' serial output or direct radar reports. Try the simulated display
+without hardware or extra packages using Python 3.10+ with Tk.
+
+```sh
+python tools/radar_viewer/viewer.py --demo
+```
+
+For LD2420, start the [settings, live energy and scan panel](tools/radar_viewer/README.md#ld2420-studio)
+with `python tools/radar_viewer/viewer.py --studio`. Importing an XML profile
+does not change the connected module.
+
+### Screenshots
+
+These demo views use simulated data. Click any image for the full-size view.
+
+| LD2450 · Tracking | LD2451 · Vehicles | LD2420 · Range |
+| --- | --- | --- |
+| [![Three tracked targets](tools/radar_viewer/preview.png)](tools/radar_viewer/preview.png) | [![Two vehicles with signed speeds](tools/radar_viewer/ld2451.png)](tools/radar_viewer/ld2451.png) | [![Presence and distance](tools/radar_viewer/ld2420.png)](tools/radar_viewer/ld2420.png) |
+
+| LD2420 · Settings and thresholds | Live energy across 16 gates |
+| --- | --- |
+| [![Settings and XML profile](tools/radar_viewer/settings.png)](tools/radar_viewer/settings.png) | [![Live energy and thresholds](tools/radar_viewer/energy.png)](tools/radar_viewer/energy.png) |
+| **Noise scan** | **Recording replay** |
+| [![Mean and peak energy by gate](tools/radar_viewer/scan.png)](tools/radar_viewer/scan.png) | [![Recorded values and playback cursor](tools/radar_viewer/replay.png)](tools/radar_viewer/replay.png) |
+
 ## Hardware Compatibility
 
 Choose a board with enough RAM and a free receive-capable UART. Connect the

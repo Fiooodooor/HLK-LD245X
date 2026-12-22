@@ -53,8 +53,14 @@ void loop()
   if (!ld2420.update()) return;
   uint16_t energy;
   if (ld2420.getGateEnergy(0, energy)) {
-    LOG_SERIAL.print("Gate 0 energy = ");
-    LOG_SERIAL.println(energy);
+    LOG_SERIAL.print("Gates: ");
+    LOG_SERIAL.print(energy);
+    for (uint8_t gate = 1; gate < LD2420::GateCount; ++gate) {
+      ld2420.getGateEnergy(gate, energy);
+      LOG_SERIAL.print(' ');
+      LOG_SERIAL.print(energy);
+    }
+    LOG_SERIAL.println();
   }
   const auto target = ld2420.getTarget(0);
   if (!target.isValid()) {

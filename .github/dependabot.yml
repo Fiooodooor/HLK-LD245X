@@ -11,3 +11,7 @@ updates:
       github-actions:
         patterns:
           - "*"
+  - package-ecosystem: pip
+    directory: "/tools/radar_viewer"
+    schedule:
+      interval: weekly

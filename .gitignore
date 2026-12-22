@@ -43,3 +43,8 @@
 # Out-of-source native builds
 /build/
 /examples/*/build/
+
+# Python viewer
+__pycache__/
+.venv/
+.ruff_cache/
