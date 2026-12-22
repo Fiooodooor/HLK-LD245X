@@ -27,6 +27,7 @@ void LD2450::setFactorySetting()
     _bluetoothEnabled = true;
     _trackingMode = TrackingMode::MultiTargetTracking;
     _zoneFiltering = ZoneFiltering::Disabled;
+    for (auto& zone : _zones) zone = ZoneCoordinates();
 }
 
 int LD2450::parseRadarFrame()
@@ -144,17 +145,11 @@ bool LD2450::setMultiTargetTracking()
 bool LD2450::queryTargetTrackingMode()
 {
     LOG_INFO_TS("Getting target tracking mode... \n");
-    if (send(LD245X_Commands::QueryTrackingMode)) {
-        if (frameBuffer[4] == 0x01) {
-            _trackingMode = TrackingMode::SingleTargetTracking;
-        } else if (frameBuffer[4] == 0x02) {
-            _trackingMode = TrackingMode::MultiTargetTracking;
-        } else {
-            _trackingMode = TrackingMode::Unknown;
-        }
-        return true;
-    }
-    return false;
+    if (!send(LD245X_Commands::QueryTrackingMode) || frameBufferBytesRead < 6) return false;
+    const uint16_t mode = word(frameBuffer[5], frameBuffer[4]);
+    if (mode != 1 && mode != 2) return false;
+    _trackingMode = static_cast<TrackingMode>(mode);
+    return true;
 }
 
 bool LD2450::queryZoneFilter()
@@ -171,6 +166,7 @@ bool LD2450::queryZoneFilter()
     LOG_DEBUG_TS("ZoneFiltering ");
     if (frameBuffer[4] == 0x00) {
         _zoneFiltering = ZoneFiltering::Disabled;
+    for (auto& zone : _zones) zone = ZoneCoordinates();
         LOG_DEBUG("Disabled, ");
     }
     else if (frameBuffer[4] == 0x01) {
@@ -207,6 +203,7 @@ bool LD2450::setZoneFilter(ZoneFiltering zf)
 bool LD2450::setZoneFilter(ZoneFiltering zf, ZoneCoordinates z1, ZoneCoordinates z2, ZoneCoordinates z3)
 {
     LOG_INFO_TS("Setting zone filtering... \n");
+    if (zf > ZoneFiltering::AreaExcluded) return false;
     uint8_t payload[26] = {0};
     payload[0] = static_cast<uint8_t>(zf);
     const ZoneCoordinates tmp[3] = {z1, z2, z3};

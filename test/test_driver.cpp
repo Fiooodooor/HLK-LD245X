@@ -40,6 +40,39 @@ static void testReports() {
     assert(cars.update() && cars.getNrValidTargets() == 0 && !cars.getTarget(0).isValid());
 }
 
+static Bytes ack(uint8_t command, Bytes data = {}) {
+    Bytes frame = {0xFD, 0xFC, 0xFB, 0xFA, lowByte(4 + data.size()), 0, command, 1, 0, 0};
+    frame.insert(frame.end(), data.begin(), data.end());
+    frame.insert(frame.end(), {4, 3, 2, 1});
+    return frame;
+}
+
+static void testCommands() {
+    HardwareSerial uart;
+    LD2450 radar;
+    radar.begin(uart, false);
+    uart.rx = ack(0xA5, {1,2,3,4,5,6});
+    assert(radar.queryMacAddress());
+    uart.rx = ack(0xA5, {7,8});
+    assert(!radar.queryMacAddress());
+    assert(String(radar.getMacAddressString()) == "01:02:03:04:05:06");
+    uart.rx = ack(0x91, {1,0});
+    assert(radar.queryTargetTrackingMode());
+    uart.rx = ack(0x91);
+    assert(!radar.queryTargetTrackingMode());
+    uart.rx = {0xFD,0xFC,0xFB,0xFA, 3,0, 0xA3,1,0, 4,3,2,1};
+    assert(!radar.rebootModule());
+    uart.rx = ack(0xA3);
+    assert(radar.rebootModule());
+    uart.rx = ack(0xA3);
+    assert(!radar.update());
+    uart.tx.clear();
+    assert(!radar.setZoneFilter(ZoneFiltering::Unknown));
+    assert(!radar.setSerialPortBaudRate(static_cast<BaudRate>(0)));
+    assert(uart.tx.empty());
+}
+
 int main() {
     testReports();
+    testCommands();
 }

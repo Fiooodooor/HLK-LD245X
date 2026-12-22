@@ -40,6 +40,11 @@ void LD245X::begin(SERIAL_TYPE &radarUartStream,
     TRACE_FUNC();
     frameBufferBytesRead = 0;
     rs = &radarUartStream;
+    nrValidTargets = 0;
+    for (auto& target : rt) target = RadarTarget();
+#if LD245X_USE_CIRCULAR_BUFFER
+    rxBuffer.clear();
+#endif
 
     if (waitReady && waitForSensorMessage()) {
         LOG_INFO_TS("ld245X, stream available.\n");
@@ -56,7 +61,11 @@ bool LD245X::waitForSensorMessage(bool waitForever)
 
     unsigned long start = millis();
     while (waitForever || (millis() - start < 1000)) {
-        if (rs->available()) return true;
+#if LD245X_USE_CIRCULAR_BUFFER
+        if (!rxBuffer.isEmpty()) return true;
+#endif
+        if (rs->available() > 0) return true;
+        delay(1);
     }
     return false;
 }
@@ -197,7 +206,12 @@ int LD245X::read(bool waitAvailable)
 
     return -1;
 #else
-    // Original implementation without circular buffer
+    // Older Stream implementations require writable search patterns.
+    char commandHeader[8], dataHeader[8];
+    if (frameIndicatorsLen[0] > sizeof(commandHeader) || frameIndicatorsLen[2] > sizeof(dataHeader))
+        return -2;
+    memcpy(commandHeader, frameIndicatorsSeq[0], frameIndicatorsLen[0]);
+    memcpy(dataHeader, frameIndicatorsSeq[2], frameIndicatorsLen[2]);
     unsigned long start = millis();
     while (millis() - start < 1000) {
         if (!rs->available()) {
@@ -206,10 +220,7 @@ int LD245X::read(bool waitAvailable)
         }
 
         /* Try to locate a command start sequence first */
-        if (rs->findUntil(reinterpret_cast<const char*>(frameIndicatorsSeq[0]),
-                          frameIndicatorsLen[0],
-                          reinterpret_cast<const char*>(frameIndicatorsSeq[2]),
-                          frameIndicatorsLen[2])) {
+        if (rs->findUntil(commandHeader, frameIndicatorsLen[0], dataHeader, frameIndicatorsLen[2])) {
             return readDataCommandAck();
         }
 
@@ -241,7 +252,7 @@ int LD245X::readDataCommandAck()
     rxBuffer.read(tmp, 2);
     uint16_t payloadLen = word(tmp[1], tmp[0]);
 
-    if (payloadLen > sizeof(frameBuffer)) return -3;
+    if (payloadLen < 4 || payloadLen > sizeof(frameBuffer)) return -3;
 
     // Wait for full payload
     start = millis();
@@ -254,7 +265,6 @@ int LD245X::readDataCommandAck()
     size_t read = rxBuffer.read(frameBuffer, payloadLen);
     if (read != payloadLen) return -3;
 
-    frameBuffer[read] = '\0';
     frameBufferBytesRead = read;
 
     uint8_t endBuf[8] = {};
@@ -272,12 +282,11 @@ int LD245X::readDataCommandAck()
     tmp[1] = rs->read();               // MSB
     uint16_t payloadLen = word(tmp[1], tmp[0]);
 
-    if (payloadLen > sizeof(frameBuffer)) return -3;
+    if (payloadLen < 4 || payloadLen > sizeof(frameBuffer)) return -3;
 
     int read = rs->readBytes(frameBuffer, payloadLen);
     if (read != static_cast<int>(payloadLen)) return -3;
 
-    frameBuffer[read] = '\0';
     frameBufferBytesRead = read;
 
     uint8_t endBuf[8] = {};                     // enough for any seq
@@ -344,8 +353,11 @@ bool LD245X::sendRawCommand(LD245X_Commands cmd, const uint8_t* payload, size_t 
 {
     TRACE_FUNC();
 
-    const auto& def = COMMAND_TABLE[static_cast<uint8_t>(cmd)];
     uint8_t frame[256];
+    const size_t overhead = frameIndicatorsLen[0] + 4u + frameIndicatorsLen[1];
+    if (!rs || cmd >= LD245X_Commands::_Count || (payload_len && !payload) ||
+        overhead > sizeof(frame) || payload_len > sizeof(frame) - overhead) return false;
+    const auto& def = COMMAND_TABLE[static_cast<uint8_t>(cmd)];
     size_t pos = 0;
 
     // Header
@@ -477,8 +489,8 @@ bool LD245X::queryFirmwareVersion()
 bool LD245X::setSerialPortBaudRate(BaudRate baudRate)
 {
     LOG_INFO_TS("Setting serial port baud rate...\n");
-    if (baudRate >= BaudRate::Unknown) {
-        LOG_ERROR_FTS("Invalid serial port baud rate value %u.\n", baudRate);
+    if (baudRate < BaudRate::BAUD_9600 || baudRate >= BaudRate::Unknown) {
+        LOG_ERROR_FTS("Invalid serial port baud rate value %u.\n", static_cast<unsigned>(baudRate));
         return false;
     }
     const uint8_t payload[] = {static_cast<uint8_t>(baudRate), 0x00};
@@ -513,7 +525,9 @@ bool LD245X::setBluetoothEnabled(bool enabled)
 {
     LOG_INFO_TS("Setting bluetooth state...\n");
     const uint8_t payload[] = {static_cast<uint8_t>(enabled==true?0x01:0x00), 0x00};
-    return send(LD245X_Commands::SetBluetooth, payload, sizeof(payload));
+    if (!send(LD245X_Commands::SetBluetooth, payload, sizeof(payload))) return false;
+    _bluetoothEnabled = enabled;
+    return true;
 }
 
 /* --------------------------------------------------------------------- */
@@ -521,7 +535,7 @@ bool LD245X::queryMacAddress()
 {
     LOG_INFO_TS("Getting mac address...\n");
     const uint8_t payload[] = {0x01, 0x00};
-    if (!send(LD245X_Commands::QueryMAC, payload, sizeof(payload)))
+    if (!send(LD245X_Commands::QueryMAC, payload, sizeof(payload)) || frameBufferBytesRead < 10)
         return false;
 
     for (int i = 0; i < 6; ++i) {
