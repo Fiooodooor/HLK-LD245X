@@ -1,6 +1,6 @@
 {
   "name": "HLK-LD245X",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Arduino UART drivers for Hi-Link LD2450 target tracking, LD2451 vehicle speed and direction, and experimental LD2420 presence and gate energy reports.",
   "keywords": [
     "radar",
@@ -32,6 +32,9 @@
     "include": [
       "src/*",
       "examples/*/*.ino",
+      "extras/platformio/*/platformio.ini",
+      "extras/platformio/*/src/main.cpp",
+      "extras/platformio/*/README.md",
       "library.properties",
       "library.json",
       "keywords.txt",
@@ -41,5 +44,55 @@
       "CHANGELOG.md",
       "SECURITY.md"
     ]
-  }
+  },
+  "examples": [
+    {
+      "name": "LD2450 PlatformIO",
+      "base": "extras/platformio/LD2450",
+      "files": [
+        "platformio.ini",
+        "src/main.cpp",
+        "README.md"
+      ]
+    },
+    {
+      "name": "LD2451 PlatformIO",
+      "base": "extras/platformio/LD2451",
+      "files": [
+        "platformio.ini",
+        "src/main.cpp",
+        "README.md"
+      ]
+    },
+    {
+      "name": "LD2420 PlatformIO",
+      "base": "extras/platformio/LD2420",
+      "files": [
+        "platformio.ini",
+        "src/main.cpp",
+        "README.md"
+      ]
+    },
+    {
+      "name": "LD2450 Arduino",
+      "base": "examples/LD2450",
+      "files": [
+        "LD2450.ino"
+      ]
+    },
+    {
+      "name": "LD2451 Arduino",
+      "base": "examples/LD2451",
+      "files": [
+        "LD2451.ino"
+      ]
+    },
+    {
+      "name": "LD2420 Arduino",
+      "base": "examples/LD2420",
+      "files": [
+        "LD2420.ino"
+      ]
+    }
+  ]
 }

@@ -44,6 +44,10 @@
 /build/
 /examples/*/build/
 
+# PlatformIO builds and local editor state
+.pio/
+/extras/platformio/*/.vscode/
+
 # Python viewer
 __pycache__/
 .venv/

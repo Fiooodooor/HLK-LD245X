@@ -42,6 +42,18 @@ jobs:
           lib="$RUNNER_TEMP/installed/HLK-LD245X"
           diff -r src "$lib/src"
           diff -r examples "$lib/examples"
+          diff -r extras/platformio "$lib/extras/platformio"
           for file in library.json library.properties LICENSE keywords.txt; do
             cmp "$file" "$lib/$file"
+          done
+      - name: Build each packaged ESP32 project against the candidate library
+        run: |
+          source "$RUNNER_TEMP/pio/bin/activate"
+          for model in LD2450 LD2451 LD2420; do
+            project="$RUNNER_TEMP/$model"
+            cp -r "$RUNNER_TEMP/installed/HLK-LD245X/extras/platformio/$model" "$project"
+            # The packaged examples use the public registry. Test unpublished changes here.
+            grep -q '^lib_deps = fiooodooor/HLK-LD245X@' "$project/platformio.ini"
+            sed -i "s|^lib_deps = .*|lib_deps = file://$RUNNER_TEMP/library.tar.gz|" "$project/platformio.ini"
+            pio run --project-dir "$project"
           done
