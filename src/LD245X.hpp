@@ -133,21 +133,20 @@ public:
     bool setBluetoothEnabled(bool enabled=true);
     bool queryMacAddress();
 
+    // Zone commands use two's complement. Live targets use RadarTarget::decodeSignedMag.
     static inline uint16_t encodeSignedWord(int16_t value)
     {
-        if (value < 0) {
-            return static_cast<uint16_t>(-value) | 0x8000u;
-        }
-        return static_cast<uint16_t>(value) & 0x7FFFu;
+        // Conversion to unsigned is modulo 2^16, including INT16_MIN on AVR.
+        return static_cast<uint16_t>(value);
     }
 
     static inline int16_t decodeSignedWord(uint8_t low, uint8_t high)
     {
-      uint16_t raw = word(high, low);
-      if (high & 0x80) {
-        return (int16_t)(raw - 0x8000);
-      }
-      return (int16_t)(-raw);
+        const uint16_t raw = word(high, low);
+        // Keep the conversion in range even on targets with 16-bit int.
+        if (raw > INT16_MAX)
+            return static_cast<int16_t>(static_cast<int32_t>(raw) - 65536L);
+        return static_cast<int16_t>(raw);
     }
 
     /* ----- virtual data parser --------------------------------------- */

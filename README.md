@@ -146,6 +146,21 @@ For full examples, see the `examples/` folder in the library.
 
 For detailed parameters and return values, refer to the header file `HLK_LD245X.h`.
 
+### Debug output
+
+Library logs go to `Serial` by default. To use another Arduino `Print`
+destination, initialize it in `setup()` before starting the radar. For example,
+on a Mega with the radar on `Serial1` you can use `Serial2` for logs.
+
+```cpp
+Serial2.begin(115200);
+esphome::ld245x::Debug::setOutput(Serial2);
+```
+
+The setting applies to all radar instances. Keep the destination alive until
+you switch outputs. Call `esphome::ld245x::Debug::setOutput(Serial)` to restore
+the default. Direct `Serial.print()` calls in your sketch still use `Serial`.
+
 ## Performance Features & Configuration
 
 ### Circular Buffer

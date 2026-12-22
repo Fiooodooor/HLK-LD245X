@@ -164,6 +164,11 @@ bool LD2450::queryZoneFilter()
     if (!send(LD245X_Commands::QueryZoneFilter))
         return false;
 
+    // Four ACK bytes, a two-byte mode and three eight-byte zones.
+    if (frameBufferBytesRead < 6 + 3 * 8 ||
+        word(frameBuffer[5], frameBuffer[4]) > static_cast<uint16_t>(ZoneFiltering::AreaExcluded))
+        return false;
+
     LOG_DEBUG_TS("ZoneFiltering ");
     if (frameBuffer[4] == 0x00) {
         _zoneFiltering = ZoneFiltering::Disabled;
@@ -177,11 +182,12 @@ bool LD2450::queryZoneFilter()
         _zoneFiltering = ZoneFiltering::AreaExcluded;
         LOG_DEBUG("AreaExcluded, ");
     }
-    for(uint8_t i = 0; i < 3; ++i) {
-        _zones[i].x1 = decodeSignedWord(frameBuffer[6+i*8], frameBuffer[7+i*8]);
-        _zones[i].y1 = decodeSignedWord(frameBuffer[8+i*8], frameBuffer[9+i*8]);
-        _zones[i].x2 = decodeSignedWord(frameBuffer[10+i*8], frameBuffer[11+i*8]);
-        _zones[i].y2 = decodeSignedWord(frameBuffer[12+i*8], frameBuffer[13+i*8]);
+    for (uint8_t i = 0; i < 3; ++i) {
+        const uint8_t* zone = frameBuffer + 6 + i * 8;
+        _zones[i].x1 = decodeSignedWord(zone[0], zone[1]);
+        _zones[i].y1 = decodeSignedWord(zone[2], zone[3]);
+        _zones[i].x2 = decodeSignedWord(zone[4], zone[5]);
+        _zones[i].y2 = decodeSignedWord(zone[6], zone[7]);
         LOG_DEBUG_F("z%d={x1=%d,y1=%d,x2=%d,y2=%d} ", i+1, _zones[i].x1, _zones[i].y1, _zones[i].x2, _zones[i].y2);
     }
     LOG_DEBUG("\n");
@@ -204,17 +210,19 @@ bool LD2450::setZoneFilter(ZoneFiltering zf, ZoneCoordinates z1, ZoneCoordinates
     LOG_INFO_TS("Setting zone filtering... \n");
     uint8_t payload[26] = {0};
     payload[0] = static_cast<uint8_t>(zf);
-    ZoneCoordinates tmp[3] = {z1, z2, z3};
+    const ZoneCoordinates tmp[3] = {z1, z2, z3};
 
-    for(uint8_t i = 2, j = 0; i < sizeof(payload) && j < 3; i+=8, ++j) {
-        payload[i]   = lowByte(encodeSignedWord(tmp[j].x1));
-        payload[i+1] = highByte(encodeSignedWord(tmp[j].x1));
-        payload[i+2] = lowByte(encodeSignedWord(tmp[j].y1));
-        payload[i+3] = highByte(encodeSignedWord(tmp[j].y1));
-        payload[i+4] = lowByte(encodeSignedWord(tmp[j].x2));
-        payload[i+5] = highByte(encodeSignedWord(tmp[j].x2));
-        payload[i+6] = lowByte(encodeSignedWord(tmp[j].y2));
-        payload[i+7] = highByte(encodeSignedWord(tmp[j].y2));
+    auto writeCoordinate = [](uint8_t* data, int16_t value) {
+        const uint16_t raw = encodeSignedWord(value);
+        data[0] = lowByte(raw);
+        data[1] = highByte(raw);
+    };
+    for (uint8_t i = 0; i < 3; ++i) {
+        uint8_t* zone = payload + 2 + i * 8;
+        writeCoordinate(zone, tmp[i].x1);
+        writeCoordinate(zone + 2, tmp[i].y1);
+        writeCoordinate(zone + 4, tmp[i].x2);
+        writeCoordinate(zone + 6, tmp[i].y2);
     }
 
     if (send(LD245X_Commands::SetZoneFilter, payload, sizeof(payload))) {
