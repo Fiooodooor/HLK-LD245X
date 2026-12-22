@@ -1,0 +1,73 @@
+name: Raspberry Pi
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    name: Pi ${{ matrix.pi }} · Linux ARM64 (${{ matrix.cpu }})
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - pi: 3
+            cpu: cortex-a53
+          - pi: 4
+            cpu: cortex-a72
+          - pi: 5
+            cpu: cortex-a76
+    env:
+      CXXFLAGS: -mcpu=${{ matrix.cpu }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the headless reader and exercise a virtual serial port
+        run: |
+          cmake -S tools/raspberry_pi -B build/pi
+          cmake --build build/pi --parallel 2
+          ctest --test-dir build/pi --output-on-failure
+      - name: Run the driver suite on ARM64
+        run: |
+          cmake -S test -B build/tests
+          cmake --build build/tests --parallel 2
+          ctest --test-dir build/tests --output-on-failure
+
+  pico:
+    name: Arduino · ${{ matrix.board }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        board: [rpipico, rpipicow, rpipico2]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: arduino/setup-arduino-cli@b3cda96fddef6af6c56b4c5efb5c47e2357935db # v2
+      - name: Install Arduino-Pico once per board
+        env:
+          URL: https://github.com/earlephilhower/arduino-pico/releases/download/global/package_rp2040_index.json
+        run: |
+          arduino-cli core update-index --additional-urls "$URL"
+          arduino-cli core install rp2040:rp2040 --additional-urls "$URL"
+      - name: Compile all sensor examples
+        env:
+          BOARD: rp2040:rp2040:${{ matrix.board }}
+        run: |
+          for model in LD2450 LD2451 LD2420; do
+            arduino-cli compile --fqbn "$BOARD" --warnings more --library "$GITHUB_WORKSPACE" "examples/$model"
+          done
