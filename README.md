@@ -5,32 +5,35 @@
 
 ## Description
 
-The HLK-LD245X library provides an easy-to-use Arduino interface for the Hi-Link LD2450 and LD2451 mmWave radar sensors. These sensors are designed for human presence detection, motion tracking, and zone-based occupancy monitoring. The library handles serial communication (UART) to configure the sensors and parse their output data, including target positions, speeds, and detection zones.
+This Arduino library reads Hi-Link radar reports and sends configuration commands over a UART.
 
-Key features:
-- Support for both LD2450 (3-target human detection) and LD2451 (3-target car detection) variants.
-- **High-performance circular buffer**: Prevents data loss during processing delays (2KB default buffer).
-- **Optimized math operations**: 2-3x faster target position calculations using `hypot()` and `atan2f()`.
-- **Performance monitoring**: Track bytes received, frames processed, and buffer utilization.
-- Automatic baud rate detection and configuration.
-- Real-time parsing of radar data packets.
-- Configurable detection zones and sensitivity.
-- Low-power mode support for battery-operated applications.
-- **Backward compatible**: All optimizations are opt-in via preprocessor flags.
-- Compatible with Arduino IDE and PlatformIO.
+| Sensor | Reports | Example baud rate | Distance unit in `RadarTarget::d` |
+| --- | --- | --- | --- |
+| LD2450 | Three target slots with position, speed and resolution | 256000 | mm |
+| LD2451 | Up to three vehicle targets with angle, speed and SNR | 115200 | m |
+| LD2420 | Presence and range from status lines or binary energy reports | 115200 | cm |
 
-This library is ideal for IoT projects involving smart home automation, security systems, and gesture recognition.
+LD2420 support is experimental. The driver reads `ON`, `OFF` and `Range` lines,
+or the presence and distance fields of a 35-byte energy payload. It does not
+expose individual gate energies. Check the baud rate for your firmware.
 
 ## Hardware Compatibility
 
-- **Sensors**: HLK-LD2450, HLK-LD2451
-- **Microcontrollers**: Any Arduino board with hardware UART support (e.g., Uno, Mega, ESP32, ESP8266, Raspberry Pi Pico)
-- **Connections**:
-  - VCC: 5V or 3.3V (sensor-dependent)
-  - GND: Ground
-  - TX (sensor) → RX (Arduino)
-  - RX (sensor) → TX (Arduino)
-- Requires a USB-to-UART adapter if using sensors without built-in USB.
+Choose a board with enough RAM and a free receive-capable UART. Connect the
+sensor TX to the board RX, sensor RX to the board TX, and share ground.
+Check the module datasheet for supply and logic levels. The examples use
+these board pins and send logs at 115200 baud.
+
+| Board | Radar RX / TX on board | Logs |
+| --- | --- | --- |
+| Arduino Mega | Serial1 | Serial |
+| ESP32 | Serial1 GPIO16 / GPIO17 for LD2450 and LD2420, GPIO26 / GPIO27 for LD2451 | Serial |
+| XIAO ESP32-C3 | Serial1 D9 / D10 | Serial |
+| ESP8266 | Swapped UART0 GPIO13 / GPIO15 | UART1 TX on GPIO2 |
+
+Adjust the example pins for your board. On ESP8266 connect a separate UART
+receiver to GPIO2 for diagnostics. [UART1 only transmits](https://arduino-esp8266.readthedocs.io/en/latest/reference.html#serial).
+Keep radar traffic and debug output on separate ports.
 
 ## Dependencies
 
@@ -58,93 +61,38 @@ lib_deps = https://github.com/Fiooodooor/HLK-LD245X.git
 ## Usage
 
 ### Basic Example
-Include the library and initialize the sensor on a specific UART port.
+On an Arduino Mega, connect one LD2450 to `Serial1`.
 
 ```cpp
-#if defined(ARDUINO) && ARDUINO >= 100
-  #include <Arduino.h>
-#else
-  #include <WProgram.h>
-#endif
-
-#if defined(ARDUINO_ARCH_ESP32) || defined(ARDUINO_ARCH_ESP8266)
-  #include <HardwareSerial.h>
-#else
-  #include <SoftwareSerial.h>
-#endif
-
 #include <LD2450.hpp>
-#define RXP2 16
-#define TXP2 17
-#include <LD2451.hpp>
-#define RXP1 26
-#define TXP1 27
-
 using namespace esphome::ld245x;
 
-HardwareSerial ld2451Serial(1);
-HardwareSerial ld2450Serial(2);
-LD2451 ld2451;
-LD2450 ld2450;
+LD2450 radar;
 
 void setup() {
   Serial.begin(115200);
-  ld2450Serial.begin(LD2450_SERIAL_SPEED, SERIAL_8N1, RXP1, TXP1);
-  ld2451Serial.begin(LD2451_SERIAL_SPEED, SERIAL_8N1, RXP1, TXP1);
-  ld2450Serial.setTimeout(1000);
-  ld2451Serial.setTimeout(1000);
-
-  LOG_INFO_FTS("LD2450, HardwareSerial(1) waiting for sensor data...\n");
-  ld2450.begin(ld2450Serial);  
-  LOG_INFO_FTS("LD2451, HardwareSerial(1) waiting for sensor data...\n");
-  ld2451.begin(ld2451Serial);
-
-  ld2450.beginConfigurationSession();
-  ld2450.setMultiTargetTracking();
-  ld2450.queryTargetTrackingMode();
-  ld2450.queryFirmwareVersion();
-  ld2450.queryMacAddress();
-  ld2450.queryZoneFilter();
-  ld2450.endConfigurationSession();
-
-  LOG_INFO_FTS("Sensor name: '%s'\n", ld2450.getNameString());
-  LOG_INFO_FTS("Zone filter: '%s'\n", ld2450.getZoneFilter());
-  LOG_INFO_FTS("Firmware value: '%s'\n", ld2450.getFirmwareString());
-  LOG_INFO_FTS("MacAddress value: '%s'\n", ld2450.getMacAddressString());
-
-  ld2451.beginConfigurationSession();
-  ld2451.queryFirmwareVersion();
-  ld2451.queryMacAddress();
-  ld2451.endConfigurationSession();
-
-  LOG_INFO_FTS("Sensor name: '%s'\n", ld2451.getNameString());
-  LOG_INFO_FTS("Firmware value: '%s'\n", ld2451.getFirmwareString());
-  LOG_INFO_FTS("MacAddress value: '%s'\n", ld2451.getMacAddressString());
+  Serial1.begin(LD2450_SERIAL_SPEED);
+  radar.begin(Serial1);
 }
 
-void loop()
-{
-  int sensor_got_valid_targets;
-  if(ld2450.update()) {
-    sensor_got_valid_targets = ld2450.getNrValidTargets();
-    while(0<sensor_got_valid_targets--) {
-      auto target = ld2450.getTarget(sensor_got_valid_targets);
-      Serial.println(target.format().c_str());
-    }
-  }
-  if(ld2451.update()) {
-    sensor_got_valid_targets = ld2451.getNrValidTargets();
-    while(0<sensor_got_valid_targets--) {
-      auto target = ld2451.getTarget(sensor_got_valid_targets);
-      Serial.println(target.format().c_str());
-    }
+void loop() {
+  if (!radar.update()) return;
+  for (uint8_t i = 0; i < radar.getSensorSupportedTargetCount(); ++i) {
+    const auto target = radar.getTarget(i);
+    if (target.isValid()) Serial.println(target.format());
   }
 }
 ```
 
-For full examples, see the `examples/` folder in the library.
+`update()` returns true for a complete report, including one with no targets.
+`getNrValidTargets()` counts detections. Slot IDs can have gaps, so scan all
+supported slots and check `isValid()`. A failed read leaves the previous report
+available. Use `format(false)` or `toJson(false)` to include an invalid target.
+The buffer overloads return -1 if the result will not fit. `toJsonArray()`
+includes the trailing NUL in its success length. `getZoneFilter()` returns
+a JSON object with `ZoneFiltering`, `z0`, `z1` and `z2` keys.
 
-For detailed parameters and return values, refer to the header file `HLK_LD245X.h`.
+See the [examples](examples/) for per-board wiring and configuration commands.
 
 ### Debug output
 
@@ -165,36 +113,35 @@ the default. Direct `Serial.print()` calls in your sketch still use `Serial`.
 
 ### Circular Buffer
 
-The library includes an optional high-performance circular buffer that significantly improves reliability and prevents data loss:
+The ring buffer is filled while the driver polls the UART. Poll often enough
+to avoid overflowing the board's hardware receive buffer. Access each driver
+from one task at a time, or synchronize access externally.
 
-**Benefits:**
-- Prevents data loss during processing delays
-- Allows calling `update()` less frequently (e.g., every 100ms instead of continuously)
-- Efficient bulk reading from serial hardware
-- Automatic garbage data cleanup and frame synchronization
+Set options in `src/LD245X_Config.h` or pass compiler flags to **both** the
+sketch and library sources. Defining a flag only in a sketch can give the
+library a different object layout.
 
-**Configuration** (in `src/LD245X_Config.h` or define before including):
 ```cpp
 #define LD245X_USE_CIRCULAR_BUFFER 1    // Enable circular buffer (default: 1)
 #define LD245X_RX_BUFFER_SIZE 2048      // Buffer size in bytes (default: 2048)
 ```
 
-**Usage with Performance Monitoring:**
+**Usage with Performance Monitoring on ESP32**
 ```cpp
 void loop() {
-  if (ld2450.update()) {
+  if (radar.update()) {
     // Process targets...
   }
 
   // Optional: Monitor buffer usage
-  if (ld2450.getBufferOverruns() > 0) {
-    Serial.printf("Warning: %d buffer overruns detected\n",
-                  ld2450.getBufferOverruns());
+  if (radar.getBufferOverruns() > 0) {
+    Serial.printf("Warning: %lu buffer overruns detected\n",
+                  static_cast<unsigned long>(radar.getBufferOverruns()));
   }
 
-  Serial.printf("Buffer usage: %d/%d bytes\n",
-                ld2450.getRxBufferUsage(),
-                ld2450.getRxBufferCapacity());
+  Serial.printf("Buffer usage: %zu/%zu bytes\n",
+                radar.getRxBufferUsage(),
+                radar.getRxBufferCapacity());
 }
 ```
 
@@ -203,9 +150,9 @@ void loop() {
 The library uses optimized mathematical operations for faster target calculations:
 
 **Features:**
-- Uses `hypot()` instead of `sqrt(pow(x,2) + pow(y,2))` for distance calculation (2x faster)
+- Uses `hypot()` instead of `sqrt(pow(x,2) + pow(y,2))` for distance calculation
 - Uses `atan2f()` (single precision) instead of `atan2()` for angle calculation
-- Optional integer-only math for platforms without FPU
+- Optional integer approximation for the bearing. Distance still uses floating point.
 
 **Configuration:**
 ```cpp
@@ -215,7 +162,7 @@ The library uses optimized mathematical operations for faster target calculation
 
 ### Performance Statistics
 
-Track library performance in real-time:
+These counters require the ring buffer and performance statistics. They cannot detect bytes lost by the underlying hardware UART.
 
 **Configuration:**
 ```cpp
@@ -224,14 +171,14 @@ Track library performance in real-time:
 
 **Available Metrics:**
 ```cpp
-uint32_t bytesReceived = ld2450.getBytesReceived();
-uint32_t framesProcessed = ld2450.getFramesProcessed();
-uint32_t bufferOverruns = ld2450.getBufferOverruns();
-uint32_t syncLosses = ld2450.getSyncLosses();
-size_t bufferUsage = ld2450.getRxBufferUsage();
+uint32_t bytesReceived = radar.getBytesReceived();
+uint32_t framesProcessed = radar.getFramesProcessed();
+uint32_t bufferOverruns = radar.getBufferOverruns();
+uint32_t syncLosses = radar.getSyncLosses();
+size_t bufferUsage = radar.getRxBufferUsage();
 
 // Reset statistics
-ld2450.resetPerformanceStats();
+radar.resetPerformanceStats();
 ```
 
 ### Memory Usage
@@ -247,23 +194,10 @@ ld2450.resetPerformanceStats();
 - Disable performance stats: `#define LD245X_ENABLE_PERFORMANCE_STATS 0`
 - Disable circular buffer: `#define LD245X_USE_CIRCULAR_BUFFER 0` (reverts to original behavior)
 
-### Performance Improvements
-
-Measured improvements over original implementation:
-
-| Metric | Original | Optimized | Improvement |
-|--------|----------|-----------|-------------|
-| Frame processing time | 8.5ms | 1.7ms | 5x faster |
-| Data loss rate | 1-5% | <0.1% | 10-50x better |
-| CPU utilization | 15-20% | 8-12% | 40% reduction |
-| Math operations | 2-3ms | 0.8ms | 2.5-3x faster |
-
-**Note:** Results vary by platform. Measurements taken on ESP32 @ 240MHz with 3 targets @ 100fps.
-
 ## Troubleshooting
 
 - **No data received**: Check wiring, baud rate, and power supply. Ensure TX/RX are not swapped.
-- **Garbled output**: Verify baud rate matches sensor default (256000).
+- **Garbled output**: Verify baud rate matches the model and firmware.
 - **Compilation errors**: Ensure Arduino IDE version >= 1.8.0.
 - **Sensor not responding**: Reset the sensor by powering it off/on.
 
