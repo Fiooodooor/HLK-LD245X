@@ -29,6 +29,58 @@ static void testSet() {
     assert(uart.tx == expected);
 }
 
+struct TestRadar : LD2450 {
+    using LD2450::_zoneFiltering;
+    using LD2450::_zones;
+};
+
+static void checkQueriedZones(const TestRadar& radar) {
+    assert(radar._zoneFiltering == ZoneFiltering::AreaOnly);
+    for (int i = 0; i < 3; ++i) {
+        assert(radar._zones[i].x1 == zones[i].x1);
+        assert(radar._zones[i].y1 == zones[i].y1);
+        assert(radar._zones[i].x2 == zones[i].x2);
+        assert(radar._zones[i].y2 == zones[i].y2);
+    }
+}
+
+static void testQuery() {
+    HardwareSerial uart;
+    TestRadar radar;
+    radar.begin(uart, false);
+    uart.rx = {0xFD, 0xFC, 0xFB, 0xFA, 30, 0, 0xC1, 1, 0, 0, 1, 0};
+    uart.rx.insert(uart.rx.end(), std::begin(coordinates), std::end(coordinates));
+    uart.rx.insert(uart.rx.end(), {4, 3, 2, 1});
+    assert(radar.queryZoneFilter());
+    checkQueriedZones(radar);
+
+    // A short ACK or an unknown mode must leave the entire cache intact.
+    uart.rx = {0xFD, 0xFC, 0xFB, 0xFA, 6, 0, 0xC1, 1, 0, 0, 2, 0, 4, 3, 2, 1};
+    assert(!radar.queryZoneFilter());
+    checkQueriedZones(radar);
+    uart.rx = {0xFD, 0xFC, 0xFB, 0xFA, 30, 0, 0xC1, 1, 0, 0, 2, 1};
+    uart.rx.insert(uart.rx.end(), 24, 0);
+    uart.rx.insert(uart.rx.end(), {4, 3, 2, 1});
+    assert(!radar.queryZoneFilter());
+    checkQueriedZones(radar);
+}
+
+static void testTracking() {
+    HardwareSerial uart;
+    LD2450 radar;
+    radar.begin(uart, false);
+    // In a tracking report a set bit 15 means positive magnitude.
+    uart.rx = {0xAA, 0xFF, 0x03, 0x00,
+               0x01, 0x04, 0x01, 0x84, 0x02, 0x00, 0x40, 0x00,
+               0, 0, 0, 0, 0, 0, 0, 0,
+               0, 0, 0, 0, 0, 0, 0, 0, 0x55, 0xCC};
+    assert(radar.update());
+    const RadarTarget target = radar.getTarget(0);
+    assert(target.isValid() && target.x == -1025 && target.y == 1025 && target.v == -2);
+}
+
 int main() {
     testSet();
+    testTracking();
+    testQuery();
 }

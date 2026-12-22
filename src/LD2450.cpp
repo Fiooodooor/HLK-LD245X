@@ -164,6 +164,11 @@ bool LD2450::queryZoneFilter()
     if (!send(LD245X_Commands::QueryZoneFilter))
         return false;
 
+    // Four ACK bytes, a two-byte mode and three eight-byte zones.
+    if (frameBufferBytesRead < 6 + 3 * 8 ||
+        word(frameBuffer[5], frameBuffer[4]) > static_cast<uint16_t>(ZoneFiltering::AreaExcluded))
+        return false;
+
     LOG_DEBUG_TS("ZoneFiltering ");
     if (frameBuffer[4] == 0x00) {
         _zoneFiltering = ZoneFiltering::Disabled;
@@ -177,11 +182,12 @@ bool LD2450::queryZoneFilter()
         _zoneFiltering = ZoneFiltering::AreaExcluded;
         LOG_DEBUG("AreaExcluded, ");
     }
-    for(uint8_t i = 0; i < 3; ++i) {
-        _zones[i].x1 = decodeSignedWord(frameBuffer[6+i*8], frameBuffer[7+i*8]);
-        _zones[i].y1 = decodeSignedWord(frameBuffer[8+i*8], frameBuffer[9+i*8]);
-        _zones[i].x2 = decodeSignedWord(frameBuffer[10+i*8], frameBuffer[11+i*8]);
-        _zones[i].y2 = decodeSignedWord(frameBuffer[12+i*8], frameBuffer[13+i*8]);
+    for (uint8_t i = 0; i < 3; ++i) {
+        const uint8_t* zone = frameBuffer + 6 + i * 8;
+        _zones[i].x1 = decodeSignedWord(zone[0], zone[1]);
+        _zones[i].y1 = decodeSignedWord(zone[2], zone[3]);
+        _zones[i].x2 = decodeSignedWord(zone[4], zone[5]);
+        _zones[i].y2 = decodeSignedWord(zone[6], zone[7]);
         LOG_DEBUG_F("z%d={x1=%d,y1=%d,x2=%d,y2=%d} ", i+1, _zones[i].x1, _zones[i].y1, _zones[i].x2, _zones[i].y2);
     }
     LOG_DEBUG("\n");

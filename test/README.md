@@ -29,6 +29,8 @@ For Arduino-specific tests, you can use frameworks like:
 
 - `test_ld2450_zones.cpp` - Exercises the driver with a simulated UART
   - Exact C2 command bytes for all three zones, including negative coordinates
+  - Reading all three zones from C1 and retaining settings after invalid replies
+  - Sign-magnitude decoding of live LD2450 targets
 - `test_circular_buffer.cpp` - Tests for the CircularBuffer template class
   - Write/read operations
   - Wraparound behavior
