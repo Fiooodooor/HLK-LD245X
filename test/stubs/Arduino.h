@@ -4,6 +4,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+#include <sstream>
 #include <string>
 
 using String = std::string;
@@ -21,8 +22,23 @@ inline unsigned long millis() {
 }
 inline void delay(unsigned long) {}
 
-inline struct DebugSerial {
-    template<typename... Args> void print(Args...) {}
-    template<typename... Args> void printf(Args...) {}
-    void println() {}
-} Serial;
+class Print {
+public:
+    std::string text;
+
+    template<typename T> void print(const T& value) {
+        std::ostringstream stream;
+        stream << value;
+        text += stream.str();
+    }
+    void print(uint8_t value, int) { printf("%X", static_cast<unsigned>(value)); }
+    void println() { text += "\r\n"; }
+
+    template<typename... Args> void printf(const char* format, Args... args) {
+        char buffer[256];
+        snprintf(buffer, sizeof(buffer), format, args...);
+        text += buffer;
+    }
+};
+
+inline Print Serial;

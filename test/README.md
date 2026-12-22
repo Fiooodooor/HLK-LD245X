@@ -15,7 +15,11 @@ g++ -std=c++17 test_circular_buffer.cpp -o test_circular_buffer
 g++ -std=c++17 -Wall -Wextra -Istubs -DARDUINO=100 -DFORCE_HARDWARE_SERIAL \
   test_ld2450_zones.cpp ../src/LD2450.cpp ../src/LD245X.cpp ../src/RadarTarget.cpp \
   -o test_ld2450_zones
+g++ -std=c++17 -Wall -Wextra -Istubs -DARDUINO=100 -DFORCE_HARDWARE_SERIAL -DDEBUG_LEVEL=5 \
+  test_debug_output.cpp ../src/LD2450.cpp ../src/LD245X.cpp ../src/RadarTarget.cpp \
+  -o test_debug_output
 ./test_ld2450_zones
+./test_debug_output
 ```
 
 ### Arduino Testing
@@ -27,6 +31,7 @@ For Arduino-specific tests, you can use frameworks like:
 
 ## Test Coverage
 
+- `test_debug_output.cpp` - Checks the default output, redirection across driver files and restoration
 - `test_ld2450_zones.cpp` - Exercises the driver with a simulated UART
   - Exact C2 command bytes for all three zones, including negative coordinates
   - Reading all three zones from C1 and retaining settings after invalid replies

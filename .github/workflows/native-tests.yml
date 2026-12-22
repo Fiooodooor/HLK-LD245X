@@ -31,12 +31,16 @@ jobs:
           g++ -std=c++17 -Wall -Wextra -Istubs -DARDUINO=100 -DFORCE_HARDWARE_SERIAL \
             test_ld2450_zones.cpp ../src/LD2450.cpp ../src/LD245X.cpp ../src/RadarTarget.cpp \
             -o test_ld2450_zones
+          g++ -std=c++17 -Wall -Wextra -Istubs -DARDUINO=100 -DFORCE_HARDWARE_SERIAL -DDEBUG_LEVEL=5 \
+            test_debug_output.cpp ../src/LD2450.cpp ../src/LD245X.cpp ../src/RadarTarget.cpp \
+            -o test_debug_output
 
       - name: Run tests
         id: run-tests
         run: |
           ./test_circular_buffer
           ./test_ld2450_zones
+          ./test_debug_output
 
       - name: Test summary
         if: always()
