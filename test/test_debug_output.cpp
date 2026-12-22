@@ -1,5 +1,5 @@
 #include "../src/LD2450.hpp"
-#include <cassert>
+#include "test_assert.hpp"
 
 using namespace esphome::ld245x;
 

@@ -60,6 +60,8 @@ lib_deps = https://github.com/Fiooodooor/HLK-LD245X.git
 
 ## Usage
 
+Use `#include <HLK-LD245X.h>` for all three drivers or include the header for your sensor directly.
+
 ### Basic Example
 On an Arduino Mega, connect one LD2450 to `Serial1`.
 
@@ -200,6 +202,11 @@ radar.resetPerformanceStats();
 - **Garbled output**: Verify baud rate matches the model and firmware.
 - **Compilation errors**: Ensure Arduino IDE version >= 1.8.0.
 - **Sensor not responding**: Reset the sensor by powering it off/on.
+
+## Tests and security
+
+Follow the [build and test guide](test/README.md) to reproduce the native and board checks.
+Report potential vulnerabilities privately using the [security policy](SECURITY.md).
 
 ## Contributing
 

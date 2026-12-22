@@ -109,7 +109,7 @@ size_t LD245X::fillRxBuffer()
     size_t written = rxBuffer.write(tempBuf, actualRead);
 
 #if LD245X_ENABLE_PERFORMANCE_STATS
-    bytesReceived += written;
+    bytesReceived += static_cast<uint32_t>(written);
 
     if (written < actualRead) {
         bufferOverruns++;
@@ -253,7 +253,7 @@ int LD245X::readDataCommandAck()
     if (rxBuffer.available() < 4) return -4;
 
     uint8_t tmp[2];
-    rxBuffer.read(tmp, 2);
+    if (rxBuffer.read(tmp, 2) != 2) return -4;
     uint16_t payloadLen = word(tmp[1], tmp[0]);
 
     if (payloadLen < 4 || payloadLen > sizeof(frameBuffer)) return -3;
@@ -272,8 +272,8 @@ int LD245X::readDataCommandAck()
     frameBufferBytesRead = read;
 
     uint8_t endBuf[8] = {};
-    int seqRead = rxBuffer.read(endBuf, frameIndicatorsLen[1]);
-    if (seqRead != static_cast<int>(frameIndicatorsLen[1])) return -2;
+    const size_t seqRead = rxBuffer.read(endBuf, frameIndicatorsLen[1]);
+    if (seqRead != frameIndicatorsLen[1]) return -2;
 
     if (!matchSequence(endBuf, frameIndicatorsSeq[1], frameIndicatorsLen[1])) return -1;
 
@@ -285,14 +285,14 @@ int LD245X::readDataCommandAck()
 
     if (payloadLen < 4 || payloadLen > sizeof(frameBuffer)) return -3;
 
-    int read = rs->readBytes(frameBuffer, payloadLen);
-    if (read != static_cast<int>(payloadLen)) return -3;
+    const size_t read = rs->readBytes(frameBuffer, payloadLen);
+    if (read != payloadLen) return -3;
 
     frameBufferBytesRead = read;
 
     uint8_t endBuf[8] = {};                     // enough for any seq
-    int seqRead = rs->readBytes(endBuf, frameIndicatorsLen[1]);
-    if (seqRead != static_cast<int>(frameIndicatorsLen[1])) return -2;
+    const size_t seqRead = rs->readBytes(endBuf, frameIndicatorsLen[1]);
+    if (seqRead != frameIndicatorsLen[1]) return -2;
 
     if (!matchSequence(endBuf, frameIndicatorsSeq[1], frameIndicatorsLen[1])) return -1;
 #endif
@@ -366,7 +366,7 @@ bool LD245X::sendRawCommand(LD245X_Commands cmd, const uint8_t* payload, size_t 
     pos += frameIndicatorsLen[0];
 
     // Length (little-endian)
-    frame[pos++] = payload_len + 2;  // +2 for cmd byte + reserved
+    frame[pos++] = static_cast<uint8_t>(payload_len + 2);  // +2 for cmd byte + reserved
     frame[pos++] = 0x00;
 
     // Command byte + reserved

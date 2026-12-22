@@ -38,7 +38,7 @@ int LD2451::parseRadarFrame()
     if (rxBuffer.available() < 2) return -4;
 
     uint8_t lenBytes[2];
-    rxBuffer.read(lenBytes, 2);
+    if (rxBuffer.read(lenBytes, 2) != 2) return -4;
     uint16_t bytesExpected = word(lenBytes[1], lenBytes[0]);
 
     if (bytesExpected < 2 || bytesExpected > sizeof(frameBuffer) ||
@@ -55,12 +55,12 @@ int LD2451::parseRadarFrame()
 
     // Read payload
     frameBufferBytesRead = rxBuffer.read(frameBuffer, bytesExpected);
-    if (frameBufferBytesRead != static_cast<int>(bytesExpected)) return -3;
+    if (frameBufferBytesRead != bytesExpected) return -3;
 
     // Read and verify footer
     uint8_t endBuf[5] = {};
-    int seqRead = rxBuffer.read(endBuf, frameIndicatorsLen[3]);
-    if (seqRead != static_cast<int>(frameIndicatorsLen[3])) return -2;
+    const size_t seqRead = rxBuffer.read(endBuf, frameIndicatorsLen[3]);
+    if (seqRead != frameIndicatorsLen[3]) return -2;
     if (!matchSequence(endBuf, frameIndicatorsSeq[3], frameIndicatorsLen[3])) return -1;
 
 #else
@@ -73,10 +73,10 @@ int LD2451::parseRadarFrame()
         (bytesExpected - 2) % dataTargetSize != 0) return -4;
 
     frameBufferBytesRead = rs->readBytes(frameBuffer, bytesExpected);
-    if (frameBufferBytesRead != static_cast<int>(bytesExpected)) return -3;
+    if (frameBufferBytesRead != bytesExpected) return -3;
 
-    int seqRead = rs->readBytes(endBuf, frameIndicatorsLen[3]);
-    if (seqRead != static_cast<int>(frameIndicatorsLen[3])) return -2;
+    const size_t seqRead = rs->readBytes(endBuf, frameIndicatorsLen[3]);
+    if (seqRead != frameIndicatorsLen[3]) return -2;
     if (!matchSequence(endBuf, frameIndicatorsSeq[3], frameIndicatorsLen[3])) return -1;
 #endif
 
