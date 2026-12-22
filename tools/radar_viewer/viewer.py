@@ -7,10 +7,8 @@ import tkinter as tk
 from tkinter import ttk
 
 from radar import MODELS, SOURCES, STALE, Decoder, default_baud, demo
+from theme import BG, COLORS, GRID, MINT, MUTED, PANEL, TEXT
 
-BG, PANEL, GRID = "#0a121d", "#101e2c", "#274153"
-TEXT, MUTED, MINT = "#edf6fa", "#9eb5c6", "#50e4ba"
-COLORS = (MINT, "#ffb870", "#88baff", "#f597b6", "#c5a6ff")
 RANGES = {"LD2450": (3, 6, 9), "LD2451": (25, 50, 100, 150), "LD2420": (4, 8, 12)}
 
 
@@ -29,6 +27,7 @@ class Viewer:
         root.configure(bg=BG)
         root.protocol("WM_DELETE_WINDOW", self.close)
         self.device = None
+        self.studio = None
         self.decoder = None
         self.started = time.monotonic()
         self.status = ""
@@ -89,6 +88,17 @@ class Viewer:
         self.canvas.pack(fill="both", expand=True)
         for field in (self.model, self.source):
             field.bind("<<ComboboxSelected>>", self.configure)
+        self.tools = tk.Button(
+            root,
+            text="LD2420 studio",
+            command=self.show_studio,
+            bg=GRID,
+            fg=TEXT,
+            activebackground=MINT,
+            font=(self.font, -14, "bold"),
+            relief="flat",
+            cursor="hand2",
+        )
         self.configure()
         if baud is not None:
             self.baud.set(baud)
@@ -113,6 +123,14 @@ class Viewer:
         box.grid(row=1, column=col, sticky="nsew", padx=(0, 12))
         return box
 
+    def show_studio(self):
+        from studio import Studio
+
+        if self.studio is None:
+            self.studio = Studio(self)
+        self.studio.window.deiconify()
+        self.studio.window.lift()
+
     def refresh_ports(self):
         try:
             self.port.configure(values=ports())
@@ -122,6 +140,14 @@ class Viewer:
     def configure(self, event=None):
         self.disconnect()
         model, source = self.model.get(), self.source.get()
+        if model == "LD2420":
+            self.tools.place(
+                relx=1, rely=1, x=-40, y=-74, anchor="se", width=232, height=38
+            )
+        else:
+            self.tools.place_forget()
+            if self.studio:
+                self.studio.window.withdraw()
         self.baud.set(default_baud(model, source))
         self.scale.configure(values=RANGES[model])
         self.scale.set({"LD2450": 6, "LD2451": 100, "LD2420": 8}[model])
@@ -132,6 +158,8 @@ class Viewer:
             self.refresh_ports()
 
     def disconnect(self):
+        if self.studio:
+            self.studio.disconnected()
         if self.device is not None:
             try:
                 self.device.close()
@@ -172,6 +200,13 @@ class Viewer:
             field.configure(state="disabled")
 
     def close(self):
+        if self.studio and self.studio.pending:
+            self.root.bell()
+            return
+        if self.studio:
+            if not self.studio.discard():
+                return
+            self.studio.worker.shutdown(wait=False)
         self.root.after_cancel(self.timer)
         self.disconnect()
         self.root.destroy()
@@ -182,12 +217,17 @@ class Viewer:
         if self.source.get() == "Demo":
             targets = demo(self.model.get(), now - self.started)
             self.status = "Simulated data   /   Select Arduino or Radar UART for a live connection."
+        elif self.studio and self.studio.pending:
+            self.status = "LD2420 configuration session in progress"
         elif self.device is not None:
             try:
                 # Read only available bytes. A silent or busy UART must not block Tk.
                 chunk = self.device.read(min(8192, self.device.in_waiting))
                 if chunk:
                     self.decoder.feed(chunk, now)
+                    if self.studio and self.model.get() == "LD2420":
+                        for energy in self.decoder.energies:
+                            self.studio.sample(now, energy)
                 targets = self.decoder.targets(now)
                 last = self.decoder.last
                 if last is None:
@@ -203,6 +243,8 @@ class Viewer:
             except OSError as exc:
                 self.disconnect()
                 self.status = f"Disconnected: {exc}"
+        if self.studio and self.model.get() == "LD2420":
+            self.studio.tick(now)
         self.draw(targets)
         self.timer = self.root.after(50, self.tick)
 
@@ -343,6 +385,11 @@ def main():
         "--port", help="Arduino log or sensor port, e.g. COM4 or /dev/ttyUSB0"
     )
     parser.add_argument("--baud", type=int)
+    parser.add_argument(
+        "--studio",
+        action="store_true",
+        help="Open the LD2420 configuration and scan window",
+    )
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument(
         "--direct", action="store_true", help="Read the radar UART directly"
@@ -357,7 +404,15 @@ def main():
         "Radar UART" if args.direct else "Arduino" if args.port or args.baud else "Demo"
     )
     root = tk.Tk()
-    Viewer(root, args.model, source, args.port or "", args.baud)
+    viewer = Viewer(
+        root,
+        "LD2420" if args.studio else args.model,
+        source,
+        args.port or "",
+        args.baud,
+    )
+    if args.studio:
+        viewer.show_studio()
     root.mainloop()
 
 

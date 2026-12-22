@@ -47,6 +47,7 @@ class Decoder:
         self.buffer = bytearray()
         self.slots = {}
         self.last = None
+        self.energies = []
 
     def targets(self, now):
         return [
@@ -59,7 +60,14 @@ class Decoder:
 
     def _line(self, line, now):
         if self.model == "LD2420":
-            if line == b"OFF":
+            if line.startswith(b"Gates: ") and not self.direct:
+                parts = line[7:].split()
+                if len(parts) == 16 and all(
+                    p.isdigit() and int(p) <= 65535 for p in parts
+                ):
+                    self.energies.append(tuple(map(int, parts)))
+                    self.last = now
+            elif line == b"OFF":
                 self._replace([], now)
             elif line == b"ON":
                 self._replace([Target(0, None)], now)
@@ -112,11 +120,13 @@ class Decoder:
             present, cm = struct.unpack_from("<BH", data)
             if present > 1 or (present and cm > 32767):
                 return
+            self.energies.append(struct.unpack_from("<16H", data, 3))
             targets = [Target(0, cm / 100 if cm else None)] if present else []
         self._replace(targets, now)
 
     def feed(self, chunk, now):
         """Keep partial packets between non-blocking reads. Never send commands."""
+        self.energies.clear()
         buf = self.buffer
         buf.extend(chunk)
         header = TRACK if self.model == "LD2450" else REPORT

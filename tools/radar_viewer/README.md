@@ -10,6 +10,37 @@ Run `python tools/radar_viewer/viewer.py --demo` on Windows or `python3 tools/ra
 
 If Tk is missing, enable Tcl/Tk in the Windows Python installer or install the Tk package matching your Python on Linux. On Debian or Ubuntu use `sudo apt install python3-tk python3-venv`.
 
+| LD2451 vehicle tracking | LD2420 range |
+| --- | --- |
+| [![Vehicle speeds and bearings](ld2451.png)](ld2451.png) | [![Range without an angle](ld2420.png)](ld2420.png) |
+
+## LD2420 studio
+
+Run `python tools/radar_viewer/viewer.py --studio` to open the studio in demo mode. You can also select LD2420 in the main window and click **LD2420 studio**. The windows share a connection. Demo does not require pySerial.
+
+![LD2420 settings, XML fields and simulated gate readings](settings.png)
+
+### Inspect a profile or read the radar
+
+**Open XML** imports a Hi-Link AppConfig into the editor. The bundled [example profile](ld2420-example.xml) starts at 256000 baud, gates 0 through 12 and a 30 s delay. **Use baud** copies the profile baud to the disconnected Radar UART controls. **Save XML** writes the edited profile to a path you choose. Imported file paths are retained as metadata. They are never opened automatically. Check these values before sharing exported XML.
+
+1. Select **Radar UART** and connect directly to an LD2420 with the [application parameter map](../../PROTOCOLS.md#ld2420). Close other tools using the port.
+2. On **Settings**, click **Read sensor** to replace the editor's 35 radar parameters. Save the original readout to XML before editing. The editor shows the gate index, nominal offset in 0.70 m steps, trigger and hold thresholds, and current energy if available.
+3. Edit the values or open a saved XML after the read. **Write changes** asks for confirmation, checks the sensor again, sends changed values only and verifies readback. A failure can leave earlier changes applied. Read the device again before retrying.
+4. The studio expects protocol version 2 with application parameter IDs 00, 01, 04, 10 through 1F and 20 through 2F. Only use writes with compatible firmware. XML supports delays up to 65535, while UART writes use 0 through 255 s. Frame counts and baud are profile fields only. Other XML sections are preserved without assigning undocumented meanings to their flags.
+
+### Live energy, scan and replay
+
+![Gate energies in demo mode with trigger and hold markers](energy.png)
+
+- **Live energy** displays all 16 readings, thresholds from the editor, linear or logarithmic scaling and a freeze control. The XML limit uses the DataProcess peak setting. **Energy mode** and **Status mode** send a mode change only after confirmation on a direct connection. Mode changes may persist. The Arduino input supports monitoring through the updated LD2420 sketch's `Gates:` lines when the radar is already in energy mode.
+- **Noise scan** records an empty area. Choose the gate range and duration, then press **Start scan**. One frame contains every gate, so the selected interval is sampled simultaneously. The graph shows mean and peak values. The maximum is 100,000 samples or 3600 s. **Save CSV** exports elapsed seconds, source and the selected gate columns.
+- **Replay** opens a studio CSV or the last scan in memory. Select a gate, play or pause, hover for individual values and click to seek. Demo files are marked as simulated. The vendor's proprietary recording folders are not supported.
+
+![Noise scan in progress with mean and peak energy for gates 2 through 13](scan.png)
+
+![Recorded gate energy with playback cursor](replay.png)
+
 ## Live connection
 
 1. Upload the matching [Arduino sketch](../../examples) and close Serial Monitor and any other program using that port.
@@ -37,7 +68,7 @@ If port access is denied, check the device permissions and your distribution's s
 
 ### Direct radar connection
 
-Select **Radar UART** if the serial port carries the sensor's own reports. Use the appropriate baud for your firmware. The viewer only reads data and sends no configuration commands. Opening a port may reset some Arduino boards.
+Select **Radar UART** if the serial port carries the sensor's own reports. Use the appropriate baud for your firmware. Normal viewing is read-only. Direct LD2420 studio operations can send commands when explicitly selected. Opening a port may reset some Arduino boards.
 
 | Sensor | Direct baud default | Reports and display |
 | --- | --- | --- |

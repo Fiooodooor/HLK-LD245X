@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<AppConfig BaudRate="256000" DataType="0">
+  <ParamSetting GateMin="0" GateMax="12" ObjectDisappearDelayTime="30" TriggerGate0Threshold="60000" TriggerGate1Threshold="30000" TriggerGate2Threshold="3000" TriggerGate3Threshold="2000" TriggerGate4Threshold="500" TriggerGate5Threshold="400" TriggerGate6Threshold="400" TriggerGate7Threshold="300" TriggerGate8Threshold="300" TriggerGate9Threshold="300" TriggerGate10Threshold="300" TriggerGate11Threshold="250" TriggerGate12Threshold="250" TriggerGate13Threshold="200" TriggerGate14Threshold="200" TriggerGate15Threshold="200" KeepGate0Threshold="40000" KeepGate1Threshold="20000" KeepGate2Threshold="400" KeepGate3Threshold="300" KeepGate4Threshold="300" KeepGate5Threshold="200" KeepGate6Threshold="200" KeepGate7Threshold="150" KeepGate8Threshold="150" KeepGate9Threshold="100" KeepGate10Threshold="100" KeepGate11Threshold="100" KeepGate12Threshold="100" KeepGate13Threshold="100" KeepGate14Threshold="100" KeepGate15Threshold="100" TakeEffectFrameCount="10" LoseEffectFrameCount="100" />
+  <DataProcess ValueShowType="1" PeakValueShowMax="10000" />
+  <NoiseScan GateMin="6" GateMax="7" ScanTime="20" SaveData="" SaveFilePath="" ValueShowType="1" PeakValueShowMax="2000" />
+  <DataReplay SaveFilePath="" ValueShowType="0" PeakValueShowMax="2000" />
+</AppConfig>
