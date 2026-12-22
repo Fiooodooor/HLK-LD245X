@@ -26,6 +26,12 @@ void setup() {
 #elif defined(ARDUINO_ARCH_ESP32)
   // Adapt RX and TX to your board and wiring.
   RADAR_SERIAL.begin(LD2420_SERIAL_SPEED, SERIAL_8N1, 16, 17);
+#elif defined(ARDUINO_ARCH_RP2040)
+  // Arduino-Pico UART0. USB Serial remains available for logs.
+  RADAR_SERIAL.setRX(1);
+  RADAR_SERIAL.setTX(0);
+  RADAR_SERIAL.setFIFOSize(256);
+  RADAR_SERIAL.begin(LD2420_SERIAL_SPEED);
 #elif defined(ARDUINO_ARCH_ESP8266)
   RADAR_SERIAL.begin(LD2420_SERIAL_SPEED, SERIAL_8N1);
   RADAR_SERIAL.swap(); // RX GPIO13, TX GPIO15

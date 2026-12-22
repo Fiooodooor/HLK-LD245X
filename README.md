@@ -47,6 +47,16 @@ These demo views use simulated data. Click any image for the full-size view.
 | **Noise scan** | **Recording replay** |
 | [![Mean and peak energy by gate](tools/radar_viewer/scan.png)](tools/radar_viewer/scan.png) | [![Recorded values and playback cursor](tools/radar_viewer/replay.png)](tools/radar_viewer/replay.png) |
 
+## Raspberry Pi
+
+- **Pi 3, 4 and 5 with 64-bit Linux**. Build the [headless C++ example](tools/raspberry_pi/README.md)
+  to print JSON reports directly from a USB-to-UART adapter. No desktop required.
+- **Pico, Pico W and Pico 2**. Install [Arduino-Pico](https://arduino-pico.readthedocs.io/en/latest/install.html),
+  select your board and open [LD2450](examples/LD2450/LD2450.ino),
+  [LD2451](examples/LD2451/LD2451.ino) or [LD2420](examples/LD2420/LD2420.ino).
+  The sketches use [Serial1](https://arduino-pico.readthedocs.io/en/latest/serial.html)
+  for radar data. Use the viewer in **Arduino** mode on the USB port.
+
 ## Hardware Compatibility
 
 Choose a board with enough RAM and a free receive-capable UART. Connect the
@@ -57,6 +67,7 @@ these board pins and send logs at 115200 baud.
 | Board | Radar RX / TX on board | Logs |
 | --- | --- | --- |
 | Arduino Mega | Serial1 | Serial |
+| Pico / Pico W / Pico 2 | Serial1 GP1 / GP0 | USB Serial |
 | ESP32 | Serial1 GPIO16 / GPIO17 for LD2450 and LD2420, GPIO26 / GPIO27 for LD2451 | Serial |
 | XIAO ESP32-C3 | Serial1 D9 / D10 | Serial |
 | ESP8266 | Swapped UART0 GPIO13 / GPIO15 | UART1 TX on GPIO2 |
