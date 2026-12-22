@@ -18,6 +18,7 @@ class LD2420 : public LD245X {
 public:
     LD2420();
     void setFactorySetting() override;
+    bool update() override;
     int parseRadarFrame() override;
 
     // === LD2420-specific command-mode functions (official spec) ===
@@ -52,10 +53,13 @@ public:
     const char* getLD2420FirmwareString() const { return this->ld2420_firmware_string; }
 
 private:
+    int readReportByte();
+    bool parseStatusLine(const char* line);
     bool sendLD2420Command(uint16_t cmd, const uint8_t* payload = nullptr, size_t payload_len = 0);
     int readLD2420Response();
     void clearSerialBuffer();
 
+    uint16_t expectedAck = 0;
     char ld2420_firmware_string[32] = {'\0'};
 };
 

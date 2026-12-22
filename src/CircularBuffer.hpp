@@ -10,8 +10,8 @@ namespace esphome::ld245x {
  * @brief A template-based circular buffer for efficient data buffering
  *
  * This circular buffer provides O(1) read and write operations with
- * wrap-around support. It's designed for single-producer-single-consumer
- * scenarios with volatile indices for thread-safety.
+ * wrap-around support. The caller must synchronize access from different
+ * threads or interrupts. A volatile counter does not make updates atomic.
  *
  * @tparam T The type of elements stored in the buffer
  * @tparam SIZE The fixed size of the buffer (must be > 0)
@@ -29,10 +29,14 @@ public:
      * @return true if successful, false if buffer is full
      */
     bool write(const T& item) {
-        if (isFull()) return false;
+        if (isFull()) {
+            ++stats.overflowCount;
+            return false;
+        }
         buffer[head] = item;
         head = (head + 1) % SIZE;
         count = count + 1u;
+        updateStats();
         return true;
     }
 
@@ -51,6 +55,8 @@ public:
             count = count + 1u;
             written = written + 1u;
         }
+        if (written < len) ++stats.overflowCount;
+        updateStats();
         return written;
     }
 
@@ -60,7 +66,10 @@ public:
      * @return true if successful, false if buffer is empty
      */
     bool read(T& item) {
-        if (isEmpty()) return false;
+        if (isEmpty()) {
+            ++stats.underflowCount;
+            return false;
+        }
         item = buffer[tail];
         tail = (tail + 1) % SIZE;
         count = count - 1u;
@@ -82,6 +91,7 @@ public:
             count = count - 1u;
             readCount = readCount + 1u;
         }
+        if (readCount < len) ++stats.underflowCount;
         return readCount;
     }
 
@@ -127,7 +137,7 @@ public:
     }
 
     /**
-     * @brief Discard bytes from the head of the buffer
+     * @brief Discard bytes from the tail of the buffer
      * @param len Number of bytes to discard
      */
     void discard(size_t len) {
@@ -136,7 +146,7 @@ public:
             return;
         }
         tail = (tail + len) % SIZE;
-        count -= len;
+        count = count - len;
     }
 
     /**
@@ -168,7 +178,7 @@ public:
     }
 
     /**
-     * @brief Statistics structure for debugging and monitoring
+     * @brief Count short operations once per call, plus the peak number of elements
      */
     struct Stats {
         uint32_t overflowCount;
@@ -182,7 +192,6 @@ public:
     void updateStats() {
         size_t c = count;  // Read volatile once
         if (c > stats.maxUsage) stats.maxUsage = c;
-        if (isFull()) stats.overflowCount++;
     }
 
     const Stats& getStats() const { return stats; }

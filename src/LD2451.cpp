@@ -41,7 +41,8 @@ int LD2451::parseRadarFrame()
     rxBuffer.read(lenBytes, 2);
     uint16_t bytesExpected = word(lenBytes[1], lenBytes[0]);
 
-    if (bytesExpected > sizeof(frameBuffer)) return -4;
+    if (bytesExpected < 2 || bytesExpected > sizeof(frameBuffer) ||
+        (bytesExpected - 2) % dataTargetSize != 0) return -4;
 
     // Wait for complete frame
     start = millis();
@@ -56,8 +57,6 @@ int LD2451::parseRadarFrame()
     frameBufferBytesRead = rxBuffer.read(frameBuffer, bytesExpected);
     if (frameBufferBytesRead != static_cast<int>(bytesExpected)) return -3;
 
-    frameBuffer[frameBufferBytesRead] = '\0';
-
     // Read and verify footer
     uint8_t endBuf[5] = {};
     int seqRead = rxBuffer.read(endBuf, frameIndicatorsLen[3]);
@@ -66,49 +65,33 @@ int LD2451::parseRadarFrame()
 
 #else
     // Original implementation
-    if (!rs || rs->available() < 2) return -4;
-
     uint8_t lenBytes[2], endBuf[5] = {};
-    lenBytes[0] = rs->read();               // LSB
-    lenBytes[1] = rs->read();               // MSB
+    if (!rs || rs->readBytes(lenBytes, 2) != 2) return -4;
     uint16_t bytesExpected = word(lenBytes[1], lenBytes[0]);
 
-    if (bytesExpected > sizeof(frameBuffer)) return -4;
+    if (bytesExpected < 2 || bytesExpected > sizeof(frameBuffer) ||
+        (bytesExpected - 2) % dataTargetSize != 0) return -4;
 
     frameBufferBytesRead = rs->readBytes(frameBuffer, bytesExpected);
     if (frameBufferBytesRead != static_cast<int>(bytesExpected)) return -3;
-
-    frameBuffer[frameBufferBytesRead] = '\0';
 
     int seqRead = rs->readBytes(endBuf, frameIndicatorsLen[3]);
     if (seqRead != static_cast<int>(frameIndicatorsLen[3])) return -2;
     if (!matchSequence(endBuf, frameIndicatorsSeq[3], frameIndicatorsLen[3])) return -1;
 #endif
 
-    uint8_t objectCount = 0, objectApproaching = 0;
-    if (frameBufferBytesRead>=2) {
-      objectCount = frameBuffer[0];
-      objectApproaching = frameBuffer[1];
-    }
-    (void)objectCount;  // Reserved for future use
-    (void)objectApproaching;  // Reserved for future use
-    LOG_DEBUG_TS("LD2451:");
-    LOG_DEBUG(frameBufferBytesRead);
-    LOG_DEBUG(":\n");
-
-    uint8_t id = 0;
-    for (size_t i = 2; i < static_cast<size_t>(frameBufferBytesRead) && id < dataTargetsCount; i += dataTargetSize, ++id) {
-        rt[id].setValid(false);
-        if (i + dataTargetSize <= static_cast<size_t>(frameBufferBytesRead)) {
-            rt[id].setFromRaw5Bytes(frameBuffer + i,
-                                   frameBufferBytesRead - static_cast<int>(i),
-                                   id);
+    // Two status bytes are followed by one five-byte record per target.
+    const uint8_t objectCount = frameBuffer[0];
+    if (objectCount != (frameBufferBytesRead - 2) / dataTargetSize) return -4;
+    for (uint8_t id = 0; id < dataTargetsCount; ++id) {
+        if (id < objectCount) {
+            rt[id].setFromRaw5Bytes(frameBuffer + 2 + id * dataTargetSize, dataTargetSize, id);
             LOG_DEBUG(rt[id].format());
-            LOG_DEBUG(" ");
+        } else {
+            rt[id] = RadarTarget();
         }
     }
-    LOG_DEBUG("\n");
-    return id;
+    return objectCount < dataTargetsCount ? objectCount : dataTargetsCount;
 }
 
 }

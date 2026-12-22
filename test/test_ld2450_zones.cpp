@@ -54,6 +54,10 @@ static void testQuery() {
     assert(radar.queryZoneFilter());
     checkQueriedZones(radar);
 
+    const String json = radar.getZoneFilter();
+    assert(json.front() == '{' && json.back() == '}');
+    assert(json.find("\"z1\":{\"x1\":-1025") != String::npos);
+
     // A short ACK or an unknown mode must leave the entire cache intact.
     uart.rx = {0xFD, 0xFC, 0xFB, 0xFA, 6, 0, 0xC1, 1, 0, 0, 2, 0, 4, 3, 2, 1};
     assert(!radar.queryZoneFilter());

@@ -1,0 +1,149 @@
+#include "../src/LD2450.hpp"
+#include "../src/LD2451.hpp"
+#include "../src/LD2420.hpp"
+#include <cassert>
+
+using namespace esphome::ld245x;
+using Bytes = std::vector<uint8_t>;
+
+static void testReports() {
+    HardwareSerial uart;
+    LD2450 radar;
+    radar.begin(uart, false);
+    Bytes empty(30, 0);
+    empty[0] = 0xAA;
+    empty[1] = 0xFF;
+    empty[2] = 3;
+    empty[28] = 0x55;
+    empty[29] = 0xCC;
+    uart.rx = empty;
+    uart.rx[26] = 64; // Only the third slot has a valid resolution.
+    assert(radar.update());
+    assert(radar.getNrValidTargets() == 1 && radar.getTarget(2).isValid());
+    uart.rx = empty;
+    assert(radar.update() && radar.getNrValidTargets() == 0);
+    assert(!radar.getTarget(2).isValid());
+    uart.rx = empty;
+    uart.rx[3] = 0x20; // An invalid header must not wrap to a 24-byte payload.
+    assert(!radar.update());
+
+    // A long run of noise followed by a header split across buffer fills.
+    uart.rx.assign(625, 0x11);
+    uart.rx.insert(uart.rx.end(), empty.begin(), empty.end());
+    uart.rx.insert(uart.rx.end(), empty.begin(), empty.end());
+    assert(radar.update());
+    assert(radar.waitForSensorMessage());
+    assert(radar.update());
+#if LD245X_USE_CIRCULAR_BUFFER && LD245X_ENABLE_PERFORMANCE_STATS
+    assert(radar.getSyncLosses() > 0);
+    assert(radar.getFramesProcessed() == 4);
+    radar.resetPerformanceStats();
+    assert(radar.getSyncLosses() == 0 && radar.getFramesProcessed() == 0);
+#endif
+
+    LD2451 cars;
+    cars.begin(uart, false);
+    uart.rx = {0xF4,0xF3,0xF2,0xF1, 12,0, 2,1, 138,40,0,60,21, 118,30,1,60,15, 0xF8,0xF7,0xF6,0xF5};
+    assert(cars.update() && cars.getNrValidTargets() == 2);
+    assert(cars.getTarget(0).v == 60 && cars.getTarget(1).v == -60);
+    uart.rx = {0xF4,0xF3,0xF2,0xF1, 7,0, 2,1, 138,40,0,60,21, 0xF8,0xF7,0xF6,0xF5};
+    assert(!cars.update() && cars.getNrValidTargets() == 2);
+    uart.rx = {0xF4,0xF3,0xF2,0xF1, 7,0, 1,1, 138,40,0,60,21, 0xF8,0xF7,0xF6,0xF5};
+    assert(cars.update() && cars.getNrValidTargets() == 1 && !cars.getTarget(1).isValid());
+    uart.rx = {0xF4,0xF3,0xF2,0xF1, 2,0, 0,0, 0xF8,0xF7,0xF6,0xF5};
+    assert(cars.update() && cars.getNrValidTargets() == 0 && !cars.getTarget(0).isValid());
+}
+
+static Bytes ack(uint8_t command, Bytes data = {}) {
+    Bytes frame = {0xFD, 0xFC, 0xFB, 0xFA, lowByte(4 + data.size()), 0, command, 1, 0, 0};
+    frame.insert(frame.end(), data.begin(), data.end());
+    frame.insert(frame.end(), {4, 3, 2, 1});
+    return frame;
+}
+
+static void testCommands() {
+    HardwareSerial uart;
+    LD2450 radar;
+    radar.begin(uart, false);
+    uart.rx = ack(0xA5, {1,2,3,4,5,6});
+    assert(radar.queryMacAddress());
+    uart.rx = ack(0xA5, {7,8});
+    assert(!radar.queryMacAddress());
+    assert(String(radar.getMacAddressString()) == "01:02:03:04:05:06");
+    uart.rx = ack(0x91, {1,0});
+    assert(radar.queryTargetTrackingMode());
+    uart.rx = ack(0x91);
+    assert(!radar.queryTargetTrackingMode());
+    uart.rx = {0xFD,0xFC,0xFB,0xFA, 3,0, 0xA3,1,0, 4,3,2,1};
+    assert(!radar.rebootModule());
+    uart.rx = ack(0xA3);
+    assert(radar.rebootModule());
+    uart.rx = ack(0xA3);
+    assert(!radar.update());
+    uart.tx.clear();
+    assert(!radar.setZoneFilter(ZoneFiltering::Unknown));
+    assert(!radar.setSerialPortBaudRate(static_cast<BaudRate>(0)));
+    assert(uart.tx.empty());
+}
+
+static void testLD2420() {
+    HardwareSerial uart;
+    LD2420 radar;
+    radar.begin(uart, false);
+    uart.rx = ack(0x00, {5,0,'1','.','5','.','4'});
+    assert(radar.queryFirmwareVersion());
+    assert(String(radar.getLD2420FirmwareString()) == "1.5.4");
+    uart.rx = ack(0x00, {255,255,1,2,3,4,5,6});
+    assert(!radar.queryFirmwareVersion());
+    uart.rx = ack(0x11);
+    assert(!radar.endConfigurationSession());
+    uart.rx = ack(0xFE);
+    uart.rx.insert(uart.rx.begin(), {0x22, 0xFD, 0xFC}); // header after unaligned noise
+    assert(radar.endConfigurationSession());
+    uart.tx.clear();
+    // The full 32-parameter reply plus framing exceeds a 128-byte RX ring.
+    const uint8_t names[64] = {};
+    uint8_t values[128] = {};
+    uart.rx = ack(0x08, Bytes(128, 42));
+    assert(radar.readABDParameters(names, 32, values, sizeof(values)));
+    assert(values[0] == 42 && values[127] == 42);
+    uart.tx.clear();
+    const uint8_t oversized[245] = {};
+    assert(!radar.configureSystemParameters(oversized, sizeof(oversized)));
+    assert(!radar.sendCustomCommand(0x60, nullptr, 3));
+    assert(!radar.readRegister(0, nullptr, 1, nullptr));
+    assert(!radar.writeRegister(0, nullptr, 1));
+    assert(uart.tx.empty());
+}
+
+static void testPresence() {
+    HardwareSerial uart;
+    LD2420 sensor;
+    LD245X& radar = sensor;
+    radar.begin(uart, false);
+    const String reports = "ON\r\nRange 150\r\nOFF\r\n";
+    uart.rx.assign(reports.begin(), reports.end());
+    assert(radar.update() && radar.getNrValidTargets() == 1);
+    assert(radar.update() && radar.getTarget(0).d == 150);
+    assert(radar.update() && !radar.getTarget(0).isValid());
+
+    // Presence, distance in cm, then 16 little-endian energy values.
+    Bytes energy = {0xF4,0xF3,0xF2,0xF1, 35,0, 1,44,1};
+    energy.insert(energy.end(), 32, 0);
+    energy.insert(energy.end(), {0xF8,0xF7,0xF6,0xF5});
+    uart.rx = energy;
+    assert(radar.update() && radar.getTarget(0).d == 300);
+    uart.rx = energy;
+    uart.rx.back() = 0;
+    assert(!radar.update() && radar.getTarget(0).d == 300);
+    uart.rx = energy;
+    uart.rx[6] = 0;
+    assert(radar.update() && radar.getNrValidTargets() == 0 && !radar.getTarget(0).d);
+}
+
+int main() {
+    testReports();
+    testPresence();
+    testLD2420();
+    testCommands();
+}

@@ -20,6 +20,13 @@ g++ -std=c++17 -Wall -Wextra -Istubs -DARDUINO=100 -DFORCE_HARDWARE_SERIAL -DDEB
   -o test_debug_output
 ./test_ld2450_zones
 ./test_debug_output
+for mode in 0 1; do
+  g++ -std=c++17 -Wall -Wextra -Istubs -DARDUINO=100 -DLD245X_USE_INTEGER_MATH=$mode \
+    test_radar_target.cpp ../src/RadarTarget.cpp -o test_radar_target && ./test_radar_target
+  g++ -std=c++17 -Wall -Wextra -Istubs -DARDUINO=100 -DFORCE_HARDWARE_SERIAL \
+    -DLD245X_USE_CIRCULAR_BUFFER=$mode -DLD245X_RX_BUFFER_SIZE=128 \
+    test_driver.cpp ../src/*.cpp -o test_driver && ./test_driver
+done
 ```
 
 ### Arduino Testing
@@ -30,6 +37,13 @@ For Arduino-specific tests, you can use frameworks like:
 - [AUnit](https://github.com/bxparks/AUnit)
 
 ## Test Coverage
+
+- `test_driver.cpp` - Checks all three sensors with and without the ring buffer.
+  Covers sparse detections, empty reports, synchronization after noise, malformed
+  acknowledgements, LD2420 presence lines, range and energy packets. CI also runs
+  these tests with AddressSanitizer and UndefinedBehaviorSanitizer.
+- `test_radar_target.cpp` - Checks bearings in both math modes, invalid targets,
+  exact output sizes and truncated JSON arrays.
 
 - `test_debug_output.cpp` - Checks the default output, redirection across driver files and restoration
 - `test_ld2450_zones.cpp` - Exercises the driver with a simulated UART
@@ -46,8 +60,6 @@ For Arduino-specific tests, you can use frameworks like:
 ## Future Tests
 
 Planned test coverage:
-- RadarTarget encoding/decoding
-- Frame parsing with various data patterns
-- Math optimization accuracy
+- Replay UART captures from multiple firmware revisions
 - Performance benchmarks
 - Edge cases and error handling

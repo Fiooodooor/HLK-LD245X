@@ -27,6 +27,7 @@ void LD2450::setFactorySetting()
     _bluetoothEnabled = true;
     _trackingMode = TrackingMode::MultiTargetTracking;
     _zoneFiltering = ZoneFiltering::Disabled;
+    for (auto& zone : _zones) zone = ZoneCoordinates();
 }
 
 int LD2450::parseRadarFrame()
@@ -45,6 +46,8 @@ int LD2450::parseRadarFrame()
     rxBuffer.read(lenBytes, 2);
     uint16_t objectCount = word(lenBytes[1], lenBytes[0]);
 
+    // 03 00 is part of the fixed LD2450 report header.
+    if (objectCount != LD2450_MAX_SENSOR_TARGETS) return -3;
     uint16_t bytesExpected = objectCount * dataTargetSize;
     if (bytesExpected > sizeof(frameBuffer)) return -3;
 
@@ -61,8 +64,6 @@ int LD2450::parseRadarFrame()
     frameBufferBytesRead = rxBuffer.read(frameBuffer, bytesExpected);
     if (frameBufferBytesRead != static_cast<int>(bytesExpected)) return -3;
 
-    frameBuffer[frameBufferBytesRead] = '\0';
-
     // Read and verify footer
     uint8_t endBuf[5] = {};
     int seqRead = rxBuffer.read(endBuf, frameIndicatorsLen[3]);
@@ -71,21 +72,17 @@ int LD2450::parseRadarFrame()
 
 #else
     // Original implementation
-    if (!rs || rs->available() < 2) return -4;
-
-    int read;
     uint8_t lenBytes[2], endBuf[5] = {};
-    lenBytes[0] = rs->read();               // LSB
-    lenBytes[1] = rs->read();               // MSB
+    if (!rs || rs->readBytes(lenBytes, 2) != 2) return -4;
     uint16_t objectCount = word(lenBytes[1], lenBytes[0]);
 
+    // 03 00 is part of the fixed LD2450 report header.
+    if (objectCount != LD2450_MAX_SENSOR_TARGETS) return -3;
     uint16_t bytesExpected = objectCount * dataTargetSize;
     if (bytesExpected > sizeof(frameBuffer)) return -3;
 
     frameBufferBytesRead = rs->readBytes(frameBuffer, bytesExpected);
     if (frameBufferBytesRead != static_cast<int>(bytesExpected)) return -3;
-
-    frameBuffer[frameBufferBytesRead] = '\0';
 
     int seqRead = rs->readBytes(endBuf, frameIndicatorsLen[3]);
     if (seqRead != static_cast<int>(frameIndicatorsLen[3])) return -2;
@@ -145,17 +142,11 @@ bool LD2450::setMultiTargetTracking()
 bool LD2450::queryTargetTrackingMode()
 {
     LOG_INFO_TS("Getting target tracking mode... \n");
-    if (send(LD245X_Commands::QueryTrackingMode)) {
-        if (frameBuffer[4] == 0x01) {
-            _trackingMode = TrackingMode::SingleTargetTracking;
-        } else if (frameBuffer[4] == 0x02) {
-            _trackingMode = TrackingMode::MultiTargetTracking;
-        } else {
-            _trackingMode = TrackingMode::Unknown;
-        }
-        return true;
-    }
-    return false;
+    if (!send(LD245X_Commands::QueryTrackingMode) || frameBufferBytesRead < 6) return false;
+    const uint16_t mode = word(frameBuffer[5], frameBuffer[4]);
+    if (mode != 1 && mode != 2) return false;
+    _trackingMode = static_cast<TrackingMode>(mode);
+    return true;
 }
 
 bool LD2450::queryZoneFilter()
@@ -172,6 +163,7 @@ bool LD2450::queryZoneFilter()
     LOG_DEBUG_TS("ZoneFiltering ");
     if (frameBuffer[4] == 0x00) {
         _zoneFiltering = ZoneFiltering::Disabled;
+    for (auto& zone : _zones) zone = ZoneCoordinates();
         LOG_DEBUG("Disabled, ");
     }
     else if (frameBuffer[4] == 0x01) {
@@ -208,6 +200,7 @@ bool LD2450::setZoneFilter(ZoneFiltering zf)
 bool LD2450::setZoneFilter(ZoneFiltering zf, ZoneCoordinates z1, ZoneCoordinates z2, ZoneCoordinates z3)
 {
     LOG_INFO_TS("Setting zone filtering... \n");
+    if (zf > ZoneFiltering::AreaExcluded) return false;
     uint8_t payload[26] = {0};
     payload[0] = static_cast<uint8_t>(zf);
     const ZoneCoordinates tmp[3] = {z1, z2, z3};
@@ -237,41 +230,25 @@ bool LD2450::setZoneFilter(ZoneFiltering zf, ZoneCoordinates z1, ZoneCoordinates
 
 const char* LD2450::getZoneFilter()
 {
-    size_t copied = 0;
-    const size_t bufSize = sizeof(zone_string);
-
-    if (static_cast<uint8_t>(_zoneFiltering) == 0x00) {
-        copied = snprintf(zone_string, bufSize, "[\"ZoneFiltering\":\"Disabled\"");
+    const char* mode = "Unknown";
+    switch (_zoneFiltering) {
+        case ZoneFiltering::Disabled: mode = "Disabled"; break;
+        case ZoneFiltering::AreaOnly: mode = "AreaOnly"; break;
+        case ZoneFiltering::AreaExcluded: mode = "AreaExcluded"; break;
+        default: break;
     }
-    else if (static_cast<uint8_t>(_zoneFiltering) == 0x01) {
-        copied = snprintf(zone_string, bufSize, "[\"ZoneFiltering\":\"AreaOnly\"");
+    size_t used = snprintf(zone_string, sizeof(zone_string), "{\"ZoneFiltering\":\"%s\"", mode);
+    for (uint8_t i = 0; i < 3; ++i) {
+        const auto& z = _zones[i];
+        if (used >= sizeof(zone_string)) return "{}";
+        const int written = snprintf(zone_string + used, sizeof(zone_string) - used,
+            ",\"z%d\":{\"x1\":%d,\"y1\":%d,\"x2\":%d,\"y2\":%d}", i, z.x1, z.y1, z.x2, z.y2);
+        if (written < 0) return "{}";
+        used += written;
     }
-    else if (static_cast<uint8_t>(_zoneFiltering) == 0x02) {
-        copied = snprintf(zone_string, bufSize, "[\"ZoneFiltering\":\"AreaExcluded\"");
-    } else {
-        copied = snprintf(zone_string, bufSize, "[\"ZoneFiltering\":\"Unknown\"");
-    }
-
-    for(uint8_t i = 0; i < 3 && copied + 2 < bufSize; ++i) {
-        if (copied < bufSize) {
-            zone_string[copied++] = ',';
-        }
-        int written = snprintf(zone_string + copied, bufSize - copied,
-                    "\"z%d\":{\"x1\":%d,\"y1\":%d,\"x2\":%d,\"y2\":%d}",
-                    i, _zones[i].x1, _zones[i].y1, _zones[i].x2, _zones[i].y2);
-        if (written > 0) {
-            copied += written;
-        }
-    }
-
-    if (copied < bufSize - 1) {
-        zone_string[copied++] = ']';
-    }
-    if (copied < bufSize) {
-        zone_string[copied] = '\0';
-    } else {
-        zone_string[bufSize - 1] = '\0';
-    }
+    if (used + 2 > sizeof(zone_string)) return "{}";
+    zone_string[used++] = '}';
+    zone_string[used] = '\0';
 
     LOG_DEBUG_FTS("ZoneFilteringString: %s \n", zone_string);
     return zone_string;
