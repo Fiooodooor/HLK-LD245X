@@ -33,7 +33,7 @@ jobs:
             }'
       - name: Check source whitespace and file modes
         run: |
-          if git grep -nE "[[:blank:]]+$" -- src test examples tools .github; then
+          if git grep -InE "[[:blank:]]+$" -- src test examples tools .github; then
             exit 1
           fi
           if git ls-files --stage -- src test examples | grep '^100755 '; then
