@@ -5,6 +5,28 @@ namespace esphome::ld245x {
 /* --------------------------------------------------------------------- */
 /*  Concrete LD2420 implementation                                       */
 /* --------------------------------------------------------------------- */
+namespace {
+uint32_t readValue(const uint8_t* p)
+{
+    return word(p[1], p[0]) | (static_cast<uint32_t>(word(p[3], p[2])) << 16);
+}
+
+void encodeParameter(uint8_t* payload, uint16_t name, uint32_t value)
+{
+    payload[0] = lowByte(name);
+    payload[1] = highByte(name);
+    for (uint8_t i = 0; i < 4; ++i) {
+        payload[2 + i] = static_cast<uint8_t>(value);
+        value >>= 8;
+    }
+}
+
+bool validMode(uint32_t value)
+{
+    return value == 0 || value == 4 || value == 0x64;
+}
+}
+
 LD2420::LD2420()
     : LD245X(
         SensorModel::LD2420, BaudRate::BAUD_115200,
@@ -74,6 +96,11 @@ bool LD2420::update()
             continue;
         }
         header = (header << 8) | static_cast<uint8_t>(byte);
+        if (header == 0xAABF1014UL) {
+            // Map bytes can contain strings or frame signatures by coincidence.
+            readMapPayload(nullptr);
+            return false;
+        }
         if (header == 0xF4F3F2F1UL) {
             used = 0;
             if (parseRadarFrame() < 0) continue;
@@ -81,6 +108,7 @@ bool LD2420::update()
             line[used] = '\0';
             used = 0;
             if (!parseStatusLine(line)) continue;
+            energyAvailable = false;
         } else {
             if (byte == '\r') continue;
             if (byte >= 32 && byte < 127 && used < sizeof(line) - 1)
@@ -123,12 +151,114 @@ int LD2420::parseRadarFrame()
         rt[0].setValid();
         rt[0].d = static_cast<int16_t>(cm);
     }
+    for (uint8_t i = 0; i < GateCount; ++i)
+        gateEnergy[i] = word(frameBuffer[6 + 2 * i], frameBuffer[5 + 2 * i]);
+    energyAvailable = true;
     return frameBuffer[2];
 }
 
 /* --------------------------------------------------------------------- */
 /* LD2420-specific command functions                                     */
 /* --------------------------------------------------------------------- */
+bool LD2420::getGateEnergy(uint8_t gate, uint16_t& energy) const
+{
+    if (!energyAvailable || gate >= GateCount) return false;
+    energy = gateEnergy[gate];
+    return true;
+}
+
+bool LD2420::readDebugMap(uint32_t* samples, size_t count)
+{
+    if (!rs || !samples || count < MapPoints) return false;
+    uint32_t header = 0;
+    const unsigned long start = millis();
+    while (millis() - start < 1000) {
+        const int next = readReportByte();
+        if (next < 0) {
+            delay(1);
+            continue;
+        }
+        header = (header << 8) | static_cast<uint8_t>(next);
+        if (header == 0xAABF1014UL) return readMapPayload(samples);
+    }
+    return false;
+}
+
+bool LD2420::readMapPayload(uint32_t* samples)
+{
+    // Stream one word at a time without allocating another 1280 bytes on AVR.
+    uint8_t bytes[4] = {};
+    const unsigned long start = millis();
+    for (size_t i = 0; i <= MapPoints; ++i) {
+        for (auto& byte : bytes) {
+            int value;
+            while ((value = readReportByte()) < 0) {
+                if (millis() - start >= 500) return false;
+                delay(1);
+            }
+            byte = static_cast<uint8_t>(value);
+        }
+        if (i == MapPoints) break;
+        if (samples) samples[i] = readValue(bytes);
+    }
+    // The debug footer is also the command header.
+    if (!matchSequence(bytes, frameIndicatorsSeq[0], 4)) return false;
+    energyAvailable = false;
+    return true;
+}
+
+bool LD2420::rebootModule()
+{
+    // The restart example specifies no reply before the module resets.
+    return sendLD2420Command(0x0068);
+}
+
+bool LD2420::setOutputMode(OutputMode mode)
+{
+    const auto value = static_cast<uint8_t>(mode);
+    return validMode(value) && setSystemParameter(0, value);
+}
+
+bool LD2420::queryOutputMode(OutputMode& mode)
+{
+    uint32_t value;
+    if (!querySystemParameter(0, value) || !validMode(value)) return false;
+    mode = static_cast<OutputMode>(value);
+    return true;
+}
+
+bool LD2420::setABDParameter(uint16_t name, uint32_t value)
+{
+    uint8_t payload[6];
+    encodeParameter(payload, name, value);
+    return configureABDParameters(payload, sizeof(payload));
+}
+
+bool LD2420::queryABDParameter(uint16_t name, uint32_t& value)
+{
+    const uint8_t id[] = {lowByte(name), highByte(name)};
+    uint8_t data[4];
+    if (!readABDParameters(id, 1, data, sizeof(data))) return false;
+    value = readValue(data);
+    return true;
+}
+
+bool LD2420::setSystemParameter(uint16_t name, uint32_t value)
+{
+    uint8_t payload[6];
+    encodeParameter(payload, name, value);
+    return configureSystemParameters(payload, sizeof(payload));
+}
+
+bool LD2420::querySystemParameter(uint16_t name, uint32_t& value)
+{
+    const uint8_t id[] = {lowByte(name), highByte(name)};
+    uint8_t data[4];
+    if (!readSystemParameters(id, 1, data, sizeof(data))) return false;
+    value = readValue(data);
+    return true;
+}
+
 bool LD2420::beginConfigurationSession()
 {
     LOG_INFO_TS("LD2420: Entering command mode (3-step procedure)...\n");
@@ -199,7 +329,8 @@ bool LD2420::sendLD2420Command(uint16_t cmd, const uint8_t* payload, size_t payl
 
     uint8_t frame[256];
     // Two four-byte markers, a two-byte length and a two-byte command.
-    if (payload_len > sizeof(frame) - 12 || (payload_len && !payload)) return false;
+    if (payload_len > sizeof(frame) - 12 || (payload_len && !payload) ||
+        payload_len + 12 > frameLimit()) return false;
     size_t pos = 0;
 
     // Header: FD FC FB FA
@@ -234,6 +365,14 @@ bool LD2420::sendLD2420Command(uint16_t cmd, const uint8_t* payload, size_t payl
 }
 
 /* --------------------------------------------------------------------- */
+bool LD2420::matchesAck() const
+{
+    const uint16_t actual = word(frameBuffer[1], frameBuffer[0]);
+    // The V2.2 custom range uses 0x10xx. Also accept the standard 0x01xx encoding.
+    return actual == expectedAck ||
+           (expectedAck >= 0x0160 && expectedAck <= 0x01A0 && actual == expectedAck + 0x0F00);
+}
+
 int LD2420::readLD2420Response()
 {
     if (!rs) return -2;
@@ -290,7 +429,7 @@ int LD2420::readLD2420Response()
         LOG_DEBUG_PRINT_BYTES(frameBuffer, frameBufferBytesRead);
 
         if (frameBufferBytesRead < 4) return -7;
-        if (word(frameBuffer[1], frameBuffer[0]) != expectedAck) continue;
+        if (!matchesAck()) continue;
         return word(frameBuffer[3], frameBuffer[2]) == 0 ? 0 : -8;
     }
     return -1;
@@ -325,7 +464,7 @@ int LD2420::readLD2420Response()
         LOG_DEBUG_PRINT_BYTES(frameBuffer, frameBufferBytesRead);
 
         if (frameBufferBytesRead < 4) return -7;
-        if (word(frameBuffer[1], frameBuffer[0]) != expectedAck) continue;
+        if (!matchesAck()) continue;
         return word(frameBuffer[3], frameBuffer[2]) == 0 ? 0 : -8;
     }
     return -1;
@@ -335,80 +474,101 @@ int LD2420::readLD2420Response()
 /* --------------------------------------------------------------------- */
 /* Register commands (0x0001 / 0x0002)                                  */
 /* --------------------------------------------------------------------- */
+size_t LD2420::frameLimit() const
+{
+    // V2.2 recommends 64 bytes until the second OPEN reports the device limit.
+    return commandBufferSize ? commandBufferSize : 64u;
+}
+
 bool LD2420::writeRegister(uint16_t chipAddr, const uint16_t* addrDataPairs, uint8_t numPairs)
 {
-    if (!addrDataPairs || numPairs == 0 || numPairs > 15) return false;
-    uint8_t payload[2 + 4 * 15];
-    size_t pos = 0;
-    payload[pos++] = chipAddr & 0xFF;
-    payload[pos++] = (chipAddr >> 8) & 0xFF;
-    for (uint8_t i = 0; i < numPairs; ++i) {
-        payload[pos++] = addrDataPairs[2 * i] & 0xFF;
-        payload[pos++] = (addrDataPairs[2 * i] >> 8) & 0xFF;
-        payload[pos++] = addrDataPairs[2 * i + 1] & 0xFF;
-        payload[pos++] = (addrDataPairs[2 * i + 1] >> 8) & 0xFF;
+    if (!addrDataPairs || !numPairs || frameLimit() < 18) return false;
+    uint8_t payload[62] = {lowByte(chipAddr), highByte(chipAddr)};
+    while (numPairs) {
+        size_t pos = 2;
+        while (numPairs && pos + 4 <= sizeof(payload) && pos + 4 + 12 <= frameLimit()) {
+            for (uint8_t i = 0; i < 2; ++i) {
+                const uint16_t value = *addrDataPairs++;
+                payload[pos++] = lowByte(value);
+                payload[pos++] = highByte(value);
+            }
+            --numPairs;
+        }
+        if (!sendLD2420Command(1, payload, pos) || readLD2420Response() != 0) return false;
     }
-    if (!sendLD2420Command(0x0001, payload, pos)) return false;
-    return (readLD2420Response() == 0);
+    return true;
 }
 
-/* --------------------------------------------------------------------- */
 bool LD2420::readRegister(uint16_t chipAddr, const uint16_t* regAddrs, uint8_t numRegs, uint16_t* outData)
 {
-    if (!regAddrs || !outData || numRegs == 0 || numRegs > 30) return false;
-    uint8_t payload[2 + 2 * 30];
-    size_t pos = 0;
-    payload[pos++] = chipAddr & 0xFF;
-    payload[pos++] = (chipAddr >> 8) & 0xFF;
-    for (uint8_t i = 0; i < numRegs; ++i) {
-        payload[pos++] = regAddrs[i] & 0xFF;
-        payload[pos++] = (regAddrs[i] >> 8) & 0xFF;
-    }
-    if (!sendLD2420Command(0x0002, payload, pos)) return false;
-    if (readLD2420Response() != 0) return false;
-    if (frameBufferBytesRead < 4u + 2u * numRegs) return false;
-    for (uint8_t i = 0; i < numRegs; ++i) {
-        outData[i] = word(frameBuffer[5 + 2 * i], frameBuffer[4 + 2 * i]);
+    if (!regAddrs || !outData || !numRegs || frameLimit() < 16) return false;
+    uint8_t payload[62] = {lowByte(chipAddr), highByte(chipAddr)};
+    while (numRegs) {
+        size_t pos = 2;
+        while (numRegs && pos + 2 <= sizeof(payload) && pos + 2 + 12 <= frameLimit()) {
+            const uint16_t address = *regAddrs++;
+            payload[pos++] = lowByte(address);
+            payload[pos++] = highByte(address);
+            --numRegs;
+        }
+        if (!sendLD2420Command(2, payload, pos) || readLD2420Response() != 0 ||
+            frameBufferBytesRead != pos + 2) return false;
+        for (size_t i = 4; i < frameBufferBytesRead; i += 2)
+            *outData++ = word(frameBuffer[i + 1], frameBuffer[i]);
     }
     return true;
 }
 
-/* --------------------------------------------------------------------- */
-/* ABD parameters (0x0007 / 0x0008)                                     */
-/* --------------------------------------------------------------------- */
+bool LD2420::writeRecords(uint16_t command, const uint8_t* payload, size_t len, size_t width)
+{
+    if (!payload || !len || len % width || frameLimit() < 12 + width) return false;
+    const size_t room = frameLimit() < 256 ? frameLimit() - 12 : 244;
+    const size_t limit = room - room % width;
+    while (len) {
+        const size_t n = len < limit ? len : limit;
+        if (!sendLD2420Command(command, payload, n) || readLD2420Response() != 0) return false;
+        payload += n;
+        len -= n;
+    }
+    return true;
+}
+
+bool LD2420::readParameters(uint16_t command, const uint8_t* names, uint8_t count,
+                            uint8_t* out, size_t capacity)
+{
+    if (!names || !out || !count || capacity < 4u * count || frameLimit() < 18) return false;
+    // A reply needs four bytes per name, compared with two in the request.
+    const size_t limit = ((frameLimit() < 256 ? frameLimit() : 256) - 14) / 4;
+    while (count) {
+        const size_t n = count < limit ? count : limit;
+        if (!sendLD2420Command(command, names, n * 2) || readLD2420Response() != 0 ||
+            frameBufferBytesRead != 4 + n * 4) return false;
+        memcpy(out, frameBuffer + 4, n * 4);
+        out += n * 4;
+        names += n * 2;
+        count -= static_cast<uint8_t>(n);
+    }
+    return true;
+}
+
 bool LD2420::configureABDParameters(const uint8_t* payload, size_t len)
 {
-    if (!payload || len == 0) return false;
-    if (!sendLD2420Command(0x0007, payload, len)) return false;
-    return (readLD2420Response() == 0);
+    return writeRecords(0x0007, payload, len, 6);
 }
 
-/* --------------------------------------------------------------------- */
 bool LD2420::readABDParameters(const uint8_t* paramNames, uint8_t numParams, uint8_t* outValues, size_t outLen)
 {
-    if (!paramNames || !outValues || !numParams || numParams > 32 || outLen < 4 * numParams) return false;
-    uint8_t payload[2 * 32];
-    size_t pos = 0;
-    for (uint8_t i = 0; i < numParams && pos + 2 <= sizeof(payload); ++i) {
-        payload[pos++] = paramNames[2 * i];
-        payload[pos++] = paramNames[2 * i + 1];
-    }
-    if (!sendLD2420Command(0x0008, payload, pos)) return false;
-    if (readLD2420Response() != 0) return false;
-    if (frameBufferBytesRead < 4u + 4u * numParams || outLen < 4 * numParams) return false;
-    memcpy(outValues, frameBuffer + 4, 4 * numParams);
-    return true;
+    return readParameters(0x0008, paramNames, numParams, outValues, outLen);
 }
 
-/* --------------------------------------------------------------------- */
-/* Serial number (0x0011)                                                */
-/* --------------------------------------------------------------------- */
 bool LD2420::querySerialNumber()
 {
     LOG_INFO_TS("LD2420: Reading serial number (0x0011)...\n");
     if (!sendLD2420Command(0x0011)) return false;
     if (readLD2420Response() != 0) return false;
-    LOG_INFO_TS("LD2420: Serial number command succeeded\n");
+    if (frameBufferBytesRead != 10) return false;
+    moduleId = word(frameBuffer[5], frameBuffer[4]);
+    serialNumber = readValue(frameBuffer + 6);
     return true;
 }
 
@@ -417,26 +577,12 @@ bool LD2420::querySerialNumber()
 /* --------------------------------------------------------------------- */
 bool LD2420::configureSystemParameters(const uint8_t* payload, size_t len)
 {
-    if (!payload || len == 0) return false;
-    if (!sendLD2420Command(0x0012, payload, len)) return false;
-    return (readLD2420Response() == 0);
+    return writeRecords(0x0012, payload, len, 6);
 }
 
-/* --------------------------------------------------------------------- */
 bool LD2420::readSystemParameters(const uint8_t* paramNames, uint8_t numParams, uint8_t* outValues, size_t outLen)
 {
-    if (!paramNames || !outValues || !numParams || numParams > 32 || outLen < 4 * numParams) return false;
-    uint8_t payload[2 * 32];
-    size_t pos = 0;
-    for (uint8_t i = 0; i < numParams && pos + 2 <= sizeof(payload); ++i) {
-        payload[pos++] = paramNames[2 * i];
-        payload[pos++] = paramNames[2 * i + 1];
-    }
-    if (!sendLD2420Command(0x0013, payload, pos)) return false;
-    if (readLD2420Response() != 0) return false;
-    if (frameBufferBytesRead < 4u + 4u * numParams || outLen < 4 * numParams) return false;
-    memcpy(outValues, frameBuffer + 4, 4 * numParams);
-    return true;
+    return readParameters(0x0013, paramNames, numParams, outValues, outLen);
 }
 
 /* --------------------------------------------------------------------- */
@@ -445,8 +591,13 @@ bool LD2420::readSystemParameters(const uint8_t* paramNames, uint8_t numParams, 
 bool LD2420::enterFactoryTestMode()
 {
     LOG_INFO_TS("LD2420: Entering factory test mode (0x0024)...\n");
-    if (!sendLD2420Command(0x0024)) return false;
-    return (readLD2420Response() == 0);
+    if (!sendLD2420Command(0x0024) || readLD2420Response() != 0 || frameBufferBytesRead != 18)
+        return false;
+    factoryInfo = {word(frameBuffer[5], frameBuffer[4]), word(frameBuffer[7], frameBuffer[6]),
+                   word(frameBuffer[9], frameBuffer[8]), word(frameBuffer[11], frameBuffer[10]),
+                   word(frameBuffer[13], frameBuffer[12]), word(frameBuffer[15], frameBuffer[14]),
+                   word(frameBuffer[17], frameBuffer[16])};
+    return true;
 }
 
 /* --------------------------------------------------------------------- */
@@ -460,9 +611,7 @@ bool LD2420::exitFactoryTestMode()
 /* --------------------------------------------------------------------- */
 bool LD2420::sendFactoryTestResults(const uint8_t* payload, size_t len)
 {
-    if (!payload || len == 0) return false;
-    if (!sendLD2420Command(0x0026, payload, len)) return false;
-    return (readLD2420Response() == 0);
+    return writeRecords(0x0026, payload, len, 4);
 }
 
 /* --------------------------------------------------------------------- */
@@ -480,6 +629,21 @@ bool LD2420::sendCustomCommand(uint16_t cmd, const uint8_t* payload, size_t payl
 /* --------------------------------------------------------------------- */
 
 /* --------------------------------------------------------------------- */
+bool LD2420::readExtension(uint16_t cmd, const uint8_t* payload, size_t len,
+                           uint8_t* result, size_t capacity, size_t& received)
+{
+    received = 0;
+    // V2.2 lists saturation detection (0x0030) without defining its payload.
+    if (cmd != 0x0030 && (cmd < 0x0060 || cmd > 0x00A0)) return false;
+    if ((!result && capacity) || !sendLD2420Command(cmd, payload, len) ||
+        readLD2420Response() != 0) return false;
+    const size_t size = frameBufferBytesRead - 4;
+    if (size > capacity) return false;
+    if (size) memcpy(result, frameBuffer + 4, size);
+    received = size;
+    return true;
+}
+
 void LD2420::clearSerialBuffer()
 {
 #if LD245X_USE_CIRCULAR_BUFFER

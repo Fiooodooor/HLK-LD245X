@@ -7,6 +7,8 @@
 class HardwareSerial {
 public:
     std::vector<uint8_t> rx, tx;
+    // Simulate each OPEN reply arriving after its corresponding UART write.
+    std::vector<uint8_t> replyOnWrite;
 
     int available() const { return static_cast<int>(rx.size()); }
 
@@ -38,6 +40,7 @@ public:
 
     size_t write(const uint8_t* data, size_t count) {
         tx.insert(tx.end(), data, data + count);
+        rx.insert(rx.end(), replyOnWrite.begin(), replyOnWrite.end());
         return count;
     }
 

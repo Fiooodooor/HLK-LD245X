@@ -213,6 +213,12 @@ static void testLD2420() {
     uart.rx.insert(uart.rx.begin(), {0x22, 0xFD, 0xFC}); // header after unaligned noise
     assert(radar.endConfigurationSession());
     uart.tx.clear();
+    uart.replyOnWrite = ack(0xFF, {2,0,0,4});
+    LD245X& base = radar;
+    assert(base.beginConfigurationSession());
+    assert(base.getCommandBufferSize() == 1024 && base.getProtocolVersion() == 2);
+    assert(uart.tx.size() == 28 && uart.tx[6] == 0xFF && uart.tx[20] == 0xFF);
+    uart.replyOnWrite.clear();
     // The full 32-parameter reply plus framing exceeds a 128-byte RX ring.
     const uint8_t names[64] = {};
     uint8_t values[128] = {};
@@ -226,6 +232,104 @@ static void testLD2420() {
     assert(!radar.readRegister(0, nullptr, 1, nullptr));
     assert(!radar.writeRegister(0, nullptr, 1));
     assert(uart.tx.empty());
+}
+
+static void testLD2420Commands() {
+    HardwareSerial uart;
+    LD2420 radar;
+    LD245X& base = radar;
+    radar.begin(uart, false);
+    assert(!base.setSerialPortBaudRate(BaudRate::BAUD_9600));
+    assert(!base.restoreFactorySetting() && !base.setBluetoothEnabled() && uart.tx.empty());
+    assert(base.rebootModule());
+    assert(uart.tx == Bytes({0xFD,0xFC,0xFB,0xFA,2,0,0x68,0,4,3,2,1}));
+    uart.rx = ack(0, {6,0,'v','1','.','5','.','4'});
+    assert(base.queryFirmwareVersion() && String(base.getFirmwareString()) == "v1.5.4");
+    uart.rx = ack(0x11, {0x20,0x24,0x78,0x56,0x34,0xF2});
+    assert(radar.querySerialNumber());
+    assert(radar.getModuleId() == 0x2420 && radar.getSerialNumber() == 0xF2345678u);
+    uart.rx = ack(0x11, {1,2});
+    assert(!radar.querySerialNumber() && radar.getModuleId() == 0x2420);
+
+    uart.tx.clear();
+    uart.rx = ack(0x12);
+    assert(radar.setOutputMode(LD2420::OutputMode::Energy));
+    assert(uart.tx == Bytes({0xFD,0xFC,0xFB,0xFA,8,0,0x12,0,0,0,4,0,0,0,4,3,2,1}));
+    uart.rx = ack(0x13, {0x64,0,0,0});
+    LD2420::OutputMode mode{};
+    assert(radar.queryOutputMode(mode) && mode == LD2420::OutputMode::Status);
+    uart.tx.clear();
+    uart.rx = ack(7);
+    assert(radar.setABDParameter(0x10, 40000));
+    assert(uart.tx == Bytes({0xFD,0xFC,0xFB,0xFA,8,0,7,0,0x10,0,0x40,0x9C,0,0,4,3,2,1}));
+    uint32_t value = 0;
+    uart.rx = ack(8, {0x40,0x9C,1,0});
+    assert(radar.queryABDParameter(0x10, value) && value == 105536);
+    uart.rx = ack(8, {0,0,0});
+    assert(!radar.queryABDParameter(0x10, value) && value == 105536);
+
+    uart.rx = ack(0x24, {0,0,2,0,4,0,0,0,64,0,32,0,2,0});
+    assert(radar.enterFactoryTestMode());
+    const auto& info = radar.getFactoryInfo();
+    assert(info.chipCount == 2 && info.channelCount == 4 && info.fftSize == 64 &&
+           info.chirpsPerFrame == 32 && info.downsampling == 2);
+    const uint8_t regs[] = {1,2,3,4};
+    assert(!radar.sendFactoryTestResults(regs, 3));
+    uart.rx = ack(0x26);
+    assert(radar.sendFactoryTestResults(regs, sizeof(regs)));
+    uart.rx = ack(0x25);
+    assert(radar.exitFactoryTestMode());
+
+    uart.rx = ack(0x60, {1,2});
+    uart.rx[7] = 0x10;
+    uint8_t response[2] = {};
+    size_t received = 0;
+    assert(radar.readExtension(0x60, nullptr, 0, response, sizeof(response), received));
+    assert(received == 2 && response[1] == 2);
+    uart.rx = ack(0x60, {1,2,3});
+    assert(!radar.readExtension(0x60, nullptr, 0, response, sizeof(response), received));
+    assert(received == 0);
+
+    // OPEN negotiates 32 bytes per frame. Five register writes need two frames.
+    uart.replyOnWrite = ack(0xFF, {2,0,32,0});
+    assert(radar.beginConfigurationSession());
+    uart.tx.clear();
+    uart.replyOnWrite = ack(1);
+    const uint16_t pairs[] = {0x41,0xC804,0x42,3,0x43,4,0x44,5,0x45,6};
+    assert(radar.writeRegister(0x20, pairs, 5));
+    assert(uart.tx.size() == 30 + 18 && uart.tx[10] == 0x41 && uart.tx[40] == 0x45);
+    uart.replyOnWrite.clear();
+    uart.rx = ack(2, {4,0xC8,3,0});
+    uint16_t data[2] = {};
+    const uint16_t addresses[] = {0x41,0x42};
+    assert(radar.readRegister(0x20, addresses, 2, data));
+    assert(data[0] == 0xC804 && data[1] == 3);
+    uart.rx = ack(8, Bytes(16, 1));
+    const auto last = ack(8, Bytes(4, 2));
+    uart.rx.insert(uart.rx.end(), last.begin(), last.end());
+    uint8_t names[10] = {}, values[20] = {};
+    assert(radar.readABDParameters(names, 5, values, sizeof(values)));
+    assert(values[15] == 1 && values[16] == 2);
+}
+
+static void testDebugMap() {
+    HardwareSerial uart;
+    LD2420 radar;
+    radar.begin(uart, false);
+    uint32_t map[LD2420::MapPoints] = {};
+    Bytes report{0,0xAA,0xBF,0x10,0x14};
+    for (size_t i = 0; i < LD2420::MapPoints; ++i)
+        report.insert(report.end(), {static_cast<uint8_t>(i),0xBB,0xCC,0xDD});
+    report.insert(report.end(), {0xFD,0xFC,0xFB,0xFA});
+    uart.rx = report;
+    assert(!radar.readDebugMap(map, LD2420::MapPoints - 1));
+    assert(radar.readDebugMap(map, LD2420::MapPoints));
+    assert(map[0] == 0xDDCCBB00u && map[319] == 0xDDCCBB3Fu);
+    uart.rx = report;
+    uart.rx.back() = 0;
+    assert(!radar.readDebugMap(map, LD2420::MapPoints));
+    uart.rx = {0xAA,0xBF,0x10,0x14,0,1};
+    assert(!radar.readDebugMap(map, LD2420::MapPoints));
 }
 
 static void testPresence() {
@@ -242,9 +346,17 @@ static void testPresence() {
     // Presence, distance in cm, then 16 little-endian energy values.
     Bytes energy = {0xF4,0xF3,0xF2,0xF1, 35,0, 1,44,1};
     energy.insert(energy.end(), 32, 0);
+    energy[9] = 1;
+    energy[39] = 0xFE;
+    energy[40] = 0xCA;
     energy.insert(energy.end(), {0xF8,0xF7,0xF6,0xF5});
     uart.rx = energy;
+    uint16_t gate = 0;
+    assert(!sensor.getGateEnergy(0, gate));
     assert(radar.update() && radar.getTarget(0).d == 300);
+    assert(sensor.getGateEnergy(0, gate) && gate == 1);
+    assert(sensor.getGateEnergy(15, gate) && gate == 0xCAFE);
+    assert(!sensor.getGateEnergy(16, gate));
     uart.rx = energy;
     uart.rx.back() = 0;
     assert(!radar.update() && radar.getTarget(0).d == 300);
@@ -262,6 +374,8 @@ int main() {
     testReports();
     testFrameBoundaries();
     testPresence();
+    testDebugMap();
+    testLD2420Commands();
     testLD2420();
     testVehicles();
     testConfiguration();
