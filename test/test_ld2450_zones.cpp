@@ -1,5 +1,5 @@
 #include "../src/LD2450.hpp"
-#include <cassert>
+#include "test_assert.hpp"
 #include <iterator>
 
 using namespace esphome::ld245x;
@@ -83,7 +83,16 @@ static void testTracking() {
     assert(target.isValid() && target.x == -1025 && target.y == 1025 && target.v == -2);
 }
 
+static void testAllSignedWords() {
+    for (int32_t n = INT16_MIN; n <= INT16_MAX; ++n) {
+        const auto raw = static_cast<uint16_t>(n);
+        assert(LD245X::encodeSignedWord(static_cast<int16_t>(n)) == raw);
+        assert(LD245X::decodeSignedWord(lowByte(raw), highByte(raw)) == n);
+    }
+}
+
 int main() {
+    testAllSignedWords();
     testSet();
     testTracking();
     testQuery();

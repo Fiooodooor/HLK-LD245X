@@ -1,5 +1,5 @@
 #include "../src/RadarTarget.hpp"
-#include <cassert>
+#include "test_assert.hpp"
 
 using namespace esphome::ld245x;
 

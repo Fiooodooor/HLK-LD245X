@@ -1,9 +1,14 @@
 name: Native Tests
 
 on:
+  push:
+    branches: [main]
   pull_request:
-    branches: [ main, master ]
+    branches: [main]
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -11,58 +16,29 @@ concurrency:
 
 jobs:
   test-native:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        shell: bash
-        working-directory: test
+    name: CTest (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: GCC
+            os: ubuntu-latest
+            flags: -DCMAKE_CXX_COMPILER=g++
+          - name: Clang with ASan and UBSan
+            os: ubuntu-latest
+            flags: -DCMAKE_CXX_COMPILER=clang++ -DLD245X_SANITIZE=ON
+          - name: MSVC
+            os: windows-latest
+            flags: ''
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6.0.2
-
-      - name: Install build tools
-        run: |
-          sudo apt-get update && \
-          sudo apt-get install -y g++ make
-
-      - name: Compile tests
-        run: |
-          g++ -std=c++17 -Wall -Wextra test_circular_buffer.cpp -o test_circular_buffer
-          g++ -std=c++17 -Wall -Wextra -Istubs -DARDUINO=100 -DFORCE_HARDWARE_SERIAL \
-            test_ld2450_zones.cpp ../src/LD2450.cpp ../src/LD245X.cpp ../src/RadarTarget.cpp \
-            -o test_ld2450_zones
-          g++ -std=c++17 -Wall -Wextra -Istubs -DARDUINO=100 -DFORCE_HARDWARE_SERIAL -DDEBUG_LEVEL=5 \
-            test_debug_output.cpp ../src/LD2450.cpp ../src/LD245X.cpp ../src/RadarTarget.cpp \
-            -o test_debug_output
-
-          for integer in 0 1; do
-            g++ -std=c++17 -Wall -Wextra -Istubs -DARDUINO=100 -DLD245X_USE_INTEGER_MATH=$integer \
-              test_radar_target.cpp ../src/RadarTarget.cpp -o test_radar_target_$integer
-          done
-
-          for ring in 0 1; do
-            g++ -std=c++17 -Wall -Wextra -Istubs -DARDUINO=100 -DFORCE_HARDWARE_SERIAL \
-              -DLD245X_USE_CIRCULAR_BUFFER=$ring -DLD245X_RX_BUFFER_SIZE=128 -fsanitize=address,undefined -fno-sanitize-recover=all \
-              test_driver.cpp ../src/*.cpp -o test_driver_$ring
-          done
-
-      - name: Run tests
-        id: run-tests
-        run: |
-          ./test_circular_buffer
-          ./test_ld2450_zones
-          ./test_debug_output
-          ./test_radar_target_0
-          ./test_radar_target_1
-          ./test_driver_0
-          ./test_driver_1
-
-      - name: Test summary
-        if: always()
-        run: |
-          if [ "${{ steps.run-tests.outcome }}" = "success" ]; then
-            echo "✅ All native tests passed!"
-          else
-            echo "❌ Some native tests failed"
-            exit 1
-          fi
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
+      - name: Configure C++17 tests
+        run: cmake -S test -B build -DCMAKE_BUILD_TYPE=Debug ${{ matrix.flags }}
+      - name: Compile
+        run: cmake --build build --config Debug --parallel 2
+      - name: Run all variants
+        run: ctest --test-dir build -C Debug --output-on-failure --no-tests=error

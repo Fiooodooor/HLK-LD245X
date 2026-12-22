@@ -172,7 +172,7 @@ protected:
     LD245X_Commands _lastCmd = LD245X_Commands::_Count;
     bool _bluetoothEnabled = true;
 
-    int frameBufferBytesRead = 0;
+    size_t frameBufferBytesRead = 0;
 
     char name_string[20]     = {'\0'};
     char firmware_string[20] = {'\0'};

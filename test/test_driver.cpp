@@ -1,7 +1,5 @@
-#include "../src/LD2450.hpp"
-#include "../src/LD2451.hpp"
-#include "../src/LD2420.hpp"
-#include <cassert>
+#include "../src/HLK-LD245X.h"
+#include "test_assert.hpp"
 
 using namespace esphome::ld245x;
 using Bytes = std::vector<uint8_t>;
@@ -55,10 +53,30 @@ static void testReports() {
 }
 
 static Bytes ack(uint8_t command, Bytes data = {}) {
-    Bytes frame = {0xFD, 0xFC, 0xFB, 0xFA, lowByte(4 + data.size()), 0, command, 1, 0, 0};
+    assert(data.size() <= 508);
+    const auto length = static_cast<uint16_t>(4 + data.size());
+    Bytes frame = {0xFD, 0xFC, 0xFB, 0xFA, lowByte(length), highByte(length), command, 1, 0, 0};
     frame.insert(frame.end(), data.begin(), data.end());
     frame.insert(frame.end(), {4, 3, 2, 1});
     return frame;
+}
+
+static void testFrameBoundaries() {
+    // Shift a complete tracking report and ACK across UART reads and ring wraps.
+    for (size_t prefix = 0; prefix < 512; ++prefix) {
+        HardwareSerial uart;
+        LD2450 radar;
+        radar.begin(uart, false);
+        uart.rx.assign(prefix, 0x33);
+        uart.rx.insert(uart.rx.end(), {0xAA,0xFF,3,0, 1,0,1,128,0,0,64,0});
+        uart.rx.insert(uart.rx.end(), 16, 0);
+        uart.rx.insert(uart.rx.end(), {0x55,0xCC});
+        const Bytes reply = ack(0x91, {1,0});
+        uart.rx.insert(uart.rx.end(), reply.begin(), reply.end());
+        assert(radar.update() && radar.getNrValidTargets() == 1);
+        assert(radar.getTarget(0).x == -1 && radar.getTarget(0).y == 1);
+        assert(radar.queryTargetTrackingMode());
+    }
 }
 
 static void testCommands() {
@@ -121,7 +139,7 @@ static void testPresence() {
     LD2420 sensor;
     LD245X& radar = sensor;
     radar.begin(uart, false);
-    const String reports = "ON\r\nRange 150\r\nOFF\r\n";
+    const String reports = "\r\nRange 77\r\nON\r\nRange \r\nRange 99999\r\nRange 150\r\nOFF\r\n";
     uart.rx.assign(reports.begin(), reports.end());
     assert(radar.update() && radar.getNrValidTargets() == 1);
     assert(radar.update() && radar.getTarget(0).d == 150);
@@ -142,8 +160,17 @@ static void testPresence() {
 }
 
 int main() {
+#ifndef DEBUG_DISABLE_ALL
+    Debug::trace("hidden %d", 42);
+    Debug::println(Debug::DEBUG, false, "hidden");
+    assert(Serial.text.empty());
+#endif
     testReports();
+    testFrameBoundaries();
     testPresence();
     testLD2420();
     testCommands();
+#ifdef DEBUG_DISABLE_ALL
+    assert(Serial.text.empty());
+#endif
 }

@@ -1,11 +1,4 @@
-/**
- * Basic unit tests for CircularBuffer
- *
- * To run these tests, compile with a test framework like Unity or ArduinoUnit
- */
-
 #include "../src/CircularBuffer.hpp"
-#include <assert.h>
 #include <stdio.h>
 
 using namespace esphome::ld245x;

@@ -63,7 +63,7 @@ bool LD2420::parseStatusLine(const char* line)
 bool LD2420::update()
 {
     if (!rs) return false;
-    char line[16];
+    char line[16] = {};
     size_t used = 0;
     uint32_t header = 0;
     const unsigned long start = millis();
@@ -177,7 +177,7 @@ bool LD2420::queryFirmwareVersion()
     if (retCmd != 0x0100 || retVal != 0) return false;
 
     const size_t strLen = word(frameBuffer[5], frameBuffer[4]);
-    const size_t available = static_cast<size_t>(frameBufferBytesRead - 6);
+    const size_t available = frameBufferBytesRead - 6;
     if (!strLen || strLen > available || strLen >= sizeof(ld2420_firmware_string))
         return false;
 
@@ -263,7 +263,7 @@ int LD2420::readLD2420Response()
         rxBuffer.discard(frameIndicatorsLen[0]);
 
         uint8_t lenBuf[2];
-        rxBuffer.read(lenBuf, 2);
+        if (rxBuffer.read(lenBuf, 2) != 2) return -3;
         uint16_t intraLen = word(lenBuf[1], lenBuf[0]);
 
         if (intraLen > sizeof(frameBuffer)) return -4;
@@ -280,11 +280,11 @@ int LD2420::readLD2420Response()
             const size_t available = rxBuffer.available();
             received += rxBuffer.read(frameBuffer + received, available < remaining ? available : remaining);
         }
-        frameBufferBytesRead = static_cast<int>(received);
+        frameBufferBytesRead = received;
 
         uint8_t tail[8] = {};
-        int tailRead = rxBuffer.read(tail, frameIndicatorsLen[1]);
-        if (tailRead != static_cast<int>(frameIndicatorsLen[1])) return -6;
+        const size_t tailRead = rxBuffer.read(tail, frameIndicatorsLen[1]);
+        if (tailRead != frameIndicatorsLen[1]) return -6;
         if (!matchSequence(tail, frameIndicatorsSeq[1], frameIndicatorsLen[1])) return -6;
 
         LOG_DEBUG_PRINT_BYTES(frameBuffer, frameBufferBytesRead);
@@ -315,8 +315,8 @@ int LD2420::readLD2420Response()
 
         if (intraLen > sizeof(frameBuffer)) return -4;
 
-        int read = rs->readBytes(frameBuffer, intraLen);
-        if (read != static_cast<int>(intraLen)) return -5;
+        const size_t read = rs->readBytes(frameBuffer, intraLen);
+        if (read != intraLen) return -5;
         frameBufferBytesRead = read;
 
         uint8_t tail[4];
@@ -366,7 +366,7 @@ bool LD2420::readRegister(uint16_t chipAddr, const uint16_t* regAddrs, uint8_t n
     }
     if (!sendLD2420Command(0x0002, payload, pos)) return false;
     if (readLD2420Response() != 0) return false;
-    if (frameBufferBytesRead < 4 + 2 * numRegs) return false;
+    if (frameBufferBytesRead < 4u + 2u * numRegs) return false;
     for (uint8_t i = 0; i < numRegs; ++i) {
         outData[i] = word(frameBuffer[5 + 2 * i], frameBuffer[4 + 2 * i]);
     }
@@ -395,7 +395,7 @@ bool LD2420::readABDParameters(const uint8_t* paramNames, uint8_t numParams, uin
     }
     if (!sendLD2420Command(0x0008, payload, pos)) return false;
     if (readLD2420Response() != 0) return false;
-    if (frameBufferBytesRead < 4 + 4 * numParams || outLen < 4 * numParams) return false;
+    if (frameBufferBytesRead < 4u + 4u * numParams || outLen < 4 * numParams) return false;
     memcpy(outValues, frameBuffer + 4, 4 * numParams);
     return true;
 }
@@ -434,7 +434,7 @@ bool LD2420::readSystemParameters(const uint8_t* paramNames, uint8_t numParams, 
     }
     if (!sendLD2420Command(0x0013, payload, pos)) return false;
     if (readLD2420Response() != 0) return false;
-    if (frameBufferBytesRead < 4 + 4 * numParams || outLen < 4 * numParams) return false;
+    if (frameBufferBytesRead < 4u + 4u * numParams || outLen < 4 * numParams) return false;
     memcpy(outValues, frameBuffer + 4, 4 * numParams);
     return true;
 }

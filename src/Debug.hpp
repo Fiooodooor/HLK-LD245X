@@ -52,7 +52,7 @@ namespace esphome::ld245x
     // The caller owns the destination and must keep it alive while selected.
     static void setOutput(Print& destination) { output() = &destination; }
 
-    enum Level { ERROR = 1, WARN = 2, INFO = 3, DEBUG = 4, TRACE = 5 };
+    enum Level : uint8_t { ERROR = 1, WARN = 2, INFO = 3, DEBUG = 4, TRACE = 5 };
 
     template<typename... Args> static void error(const char* format, Args... args) {
         println(ERROR, true, format, args...); }
@@ -67,6 +67,7 @@ namespace esphome::ld245x
         println(DEBUG, true, format, args...); }
 
     template<typename... Args> static void trace(const char* format, Args... args) {
+        if (TRACE > DEBUG_LEVEL) return;
         printf(TRACE, true, format, args...); output()->println(); }
 
     template<typename... Args> static void raw(const char* format, Args... args) {
@@ -102,12 +103,13 @@ namespace esphome::ld245x
         raw(format, args...);
     }
 
-    template<typename... Args> static void print(Level level, bool timeStamp, Args... args) {
+    template<typename... Args> static void print(Level level, bool timeStamp, const Args&... args) {
         if (level > DEBUG_LEVEL) return;
         if (timeStamp) { print_ts(level, timeStamp); }
         output()->print(args...); }
 
-    template<typename... Args> static void println(Level level, bool timeStamp, Args... args) {
+    template<typename... Args> static void println(Level level, bool timeStamp, const Args&... args) {
+        if (level > DEBUG_LEVEL) return;
         print(level, timeStamp, args...); output()->println(); }
   };
 #endif

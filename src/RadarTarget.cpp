@@ -34,7 +34,7 @@ int RadarTarget::setFromRawBytes(const uint8_t* bytes, uint8_t len, uint8_t id)
     angle = y < 0 ? 180 - acute : acute;
     if (x < 0) angle = -angle;
 #else
-    angle = static_cast<int16_t>(roundf(atan2f(x, y) * (180.0f / M_PI)));
+    angle = static_cast<int16_t>(roundf(atan2f(x, y) * (180.0f / static_cast<float>(M_PI))));
 #endif
   }
 
@@ -53,7 +53,7 @@ int RadarTarget::setFromRaw5Bytes(const uint8_t* bytes, uint8_t len, uint8_t id)
   this->v = bytes[3] * (bytes[2] == 0x00 ? 1 : -1);
 
   // Convert angle from degrees to radians for trig functions
-  float angle_rad = this->angle * (M_PI / 180.0f);
+  float angle_rad = this->angle * (static_cast<float>(M_PI) / 180.0f);
   this->x = static_cast<int16_t>(roundf(this->d * cosf(angle_rad)));
   this->y = static_cast<int16_t>(roundf(this->d * sinf(angle_rad)));
 
@@ -127,7 +127,8 @@ int16_t RadarTarget::toJsonArray(const RadarTarget* targets, uint8_t targetsCoun
     if (ignoreInvalid && !targets[i].isValid()) continue;
     if (used > 1) buffer[used++] = ',';
     // Reserve one byte for the closing bracket in addition to the terminator.
-    const int written = targets[i].toJson(buffer + used, capacity - used - 1, false);
+    const auto remaining = static_cast<uint16_t>(capacity - used - 1);
+    const int written = targets[i].toJson(buffer + used, remaining, false);
     if (written <= 0) {
       buffer[0] = '\0';
       return -1;

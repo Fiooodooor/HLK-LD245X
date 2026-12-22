@@ -39,3 +39,7 @@
 
 # debug information files
 *.dwo
+
+# Out-of-source native builds
+/build/
+/examples/*/build/
