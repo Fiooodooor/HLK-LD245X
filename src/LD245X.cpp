@@ -96,8 +96,9 @@ size_t LD245X::fillRxBuffer()
 {
     if (!rs) return 0;
 
-    size_t available = rs->available();
-    if (available == 0) return 0;
+    const int pending = rs->available();
+    if (pending <= 0 || rxBuffer.isFull()) return 0;
+    const size_t available = static_cast<size_t>(pending);
 
     // Limit read size to prevent monopolizing CPU
     size_t toRead = available < rxBuffer.freeSpace() ? available : rxBuffer.freeSpace();
@@ -166,23 +167,25 @@ int LD245X::read(bool waitAvailable)
         int headerPos = findFrameHeader(isCommandFrame);
 
         if (headerPos < 0) {
-            // No frame header found
-            if (!waitAvailable) return -1;
-
-            // Discard garbage bytes if buffer is filling up
-            if (rxBuffer.available() > 512) {
-                LOG_DEBUG_TS("Discarding garbage data\n");
-                rxBuffer.discard(256);
+            // Retain a possible header prefix, even with small RX buffers.
+            const size_t longest = frameIndicatorsLen[0] > frameIndicatorsLen[2]
+                ? frameIndicatorsLen[0] : frameIndicatorsLen[2];
+            if (longest && rxBuffer.available() >= longest) {
+                rxBuffer.discard(rxBuffer.available() - longest + 1);
 #if LD245X_ENABLE_PERFORMANCE_STATS
-                syncLosses++;
+                ++syncLosses;
 #endif
             }
+            if (!waitAvailable) return -1;
             continue;
         }
 
         // Discard any bytes before the header
         if (headerPos > 0) {
             rxBuffer.discard(headerPos);
+#if LD245X_ENABLE_PERFORMANCE_STATS
+            ++syncLosses;
+#endif
         }
 
         // Process based on frame type
@@ -215,8 +218,9 @@ int LD245X::read(bool waitAvailable)
     unsigned long start = millis();
     while (millis() - start < 1000) {
         if (!rs->available()) {
-          if(waitAvailable) continue;
-          return -1;
+            if (!waitAvailable) return -1;
+            delay(1);
+            continue;
         }
 
         /* Try to locate a command start sequence first */
@@ -275,11 +279,8 @@ int LD245X::readDataCommandAck()
 
 #else
     // Original implementation
-    if (rs->available() < 4) return -4;
-
     uint8_t tmp[2];
-    tmp[0] = rs->read();               // LSB
-    tmp[1] = rs->read();               // MSB
+    if (rs->readBytes(tmp, 2) != 2) return -4;
     uint16_t payloadLen = word(tmp[1], tmp[0]);
 
     if (payloadLen < 4 || payloadLen > sizeof(frameBuffer)) return -3;

@@ -27,6 +27,20 @@ static void testReports() {
     uart.rx[3] = 0x20; // An invalid header must not wrap to a 24-byte payload.
     assert(!radar.update());
 
+    // A long run of noise followed by a header split across buffer fills.
+    uart.rx.assign(625, 0x11);
+    uart.rx.insert(uart.rx.end(), empty.begin(), empty.end());
+    uart.rx.insert(uart.rx.end(), empty.begin(), empty.end());
+    assert(radar.update());
+    assert(radar.waitForSensorMessage());
+    assert(radar.update());
+#if LD245X_USE_CIRCULAR_BUFFER && LD245X_ENABLE_PERFORMANCE_STATS
+    assert(radar.getSyncLosses() > 0);
+    assert(radar.getFramesProcessed() == 4);
+    radar.resetPerformanceStats();
+    assert(radar.getSyncLosses() == 0 && radar.getFramesProcessed() == 0);
+#endif
+
     LD2451 cars;
     cars.begin(uart, false);
     uart.rx = {0xF4,0xF3,0xF2,0xF1, 12,0, 2,1, 138,40,0,60,21, 118,30,1,60,15, 0xF8,0xF7,0xF6,0xF5};

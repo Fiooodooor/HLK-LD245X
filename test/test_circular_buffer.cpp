@@ -120,6 +120,24 @@ bool test_circular_buffer_discard() {
     return true;
 }
 
+bool test_circular_buffer_stats() {
+    CircularBuffer<uint8_t, 4> buf;
+    uint8_t bytes[] = {1, 2, 3, 4, 5};
+    buf.write(bytes, 5);
+    buf.updateStats();
+    TEST_ASSERT_EQUAL(4, buf.getStats().maxUsage, "Record peak usage");
+    TEST_ASSERT_EQUAL(1, buf.getStats().overflowCount, "Count a short write only once");
+    buf.discard(3);
+    buf.write(bytes, 3);
+    uint8_t pattern[] = {4, 1, 2};
+    TEST_ASSERT_EQUAL(0, buf.find(pattern, 3), "Find a pattern spanning the wrap");
+    buf.read(bytes, 5);
+    TEST_ASSERT_EQUAL(1, buf.getStats().underflowCount, "Count a short read");
+    buf.resetStats();
+    TEST_ASSERT_EQUAL(0, buf.getStats().maxUsage, "Reset statistics");
+    return true;
+}
+
 int main() {
     printf("Running CircularBuffer tests...\n\n");
 
@@ -131,6 +149,7 @@ int main() {
     total++; if (test_circular_buffer_find_pattern()) passed++;
     total++; if (test_circular_buffer_bulk_operations()) passed++;
     total++; if (test_circular_buffer_discard()) passed++;
+    total++; if (test_circular_buffer_stats()) passed++;
 
     printf("\n%d/%d tests passed\n", passed, total);
     return (passed == total) ? 0 : 1;

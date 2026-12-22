@@ -72,11 +72,8 @@ int LD2450::parseRadarFrame()
 
 #else
     // Original implementation
-    if (!rs || rs->available() < 2) return -4;
-
     uint8_t lenBytes[2], endBuf[5] = {};
-    lenBytes[0] = rs->read();               // LSB
-    lenBytes[1] = rs->read();               // MSB
+    if (!rs || rs->readBytes(lenBytes, 2) != 2) return -4;
     uint16_t objectCount = word(lenBytes[1], lenBytes[0]);
 
     // 03 00 is part of the fixed LD2450 report header.

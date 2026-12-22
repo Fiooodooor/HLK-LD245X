@@ -42,7 +42,7 @@ jobs:
 
           for ring in 0 1; do
             g++ -std=c++17 -Wall -Wextra -Istubs -DARDUINO=100 -DFORCE_HARDWARE_SERIAL \
-              -DLD245X_USE_CIRCULAR_BUFFER=$ring -fsanitize=address,undefined -fno-sanitize-recover=all \
+              -DLD245X_USE_CIRCULAR_BUFFER=$ring -DLD245X_RX_BUFFER_SIZE=128 -fsanitize=address,undefined -fno-sanitize-recover=all \
               test_driver.cpp ../src/*.cpp -o test_driver_$ring
           done
 
