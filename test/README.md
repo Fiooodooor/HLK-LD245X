@@ -52,4 +52,4 @@ CI builds LD2420, LD2450 and LD2451 on Arduino Mega, ESP32, XIAO ESP32-C3 and ES
 
 ## Automated checks
 
-Pull requests and pushes to `main` run native tests, Arduino builds, lint and CodeQL. CodeQL builds the native drivers in both buffer modes and scans GitHub Actions. The scheduled scan runs weekly. Dependabot checks pinned GitHub Actions weekly.
+Pull requests and pushes to `main` run native tests, Arduino builds, lint and CodeQL. GitHub's default CodeQL setup publishes code scanning alerts. A separate weekly and per-change check runs extended queries on GitHub Actions and native builds with both RX modes. It checks SARIF reports on the runner and fails on missing reports or findings. Look for rule IDs and locations in the job log. Dependabot checks pinned GitHub Actions weekly.
