@@ -51,6 +51,11 @@ void setup() {
 void loop()
 {
   if (!ld2420.update()) return;
+  uint16_t energy;
+  if (ld2420.getGateEnergy(0, energy)) {
+    LOG_SERIAL.print("Gate 0 energy = ");
+    LOG_SERIAL.println(energy);
+  }
   const auto target = ld2420.getTarget(0);
   if (!target.isValid()) {
     LOG_SERIAL.println("OFF");

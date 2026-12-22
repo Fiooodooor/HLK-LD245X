@@ -30,12 +30,13 @@ public:
   void setValid(bool isValid = true) { valid = isValid; };
   bool isValid() const { return valid; };
 
-  uint8_t  id;    // 0, 1, 2
+  uint8_t  id;    // Zero-based report index
   int16_t  x, y, v, d; // Position x,y; velocity, distance
   int16_t  angle; // angle [degrees]
   uint16_t res;   // resolution
   uint8_t  snr;   // signal-to-noise ratio
   bool     valid; // is valid target
+  uint8_t  directionByte = 0xFF; // LD2451 report byte, also available at zero speed
 
 protected:
   static inline int16_t decodeSignedMag(uint8_t low, uint8_t high) {

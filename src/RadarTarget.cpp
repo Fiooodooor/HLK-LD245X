@@ -14,6 +14,7 @@ int RadarTarget::setFromRawBytes(const uint8_t* bytes, uint8_t len, uint8_t id)
   this->y = decodeSignedMag(bytes[2], bytes[3]);
   this->v = decodeSignedMag(bytes[4], bytes[5]);
   this->snr = 0;
+  this->directionByte = 0xFF;
   this->res = word(bytes[7], bytes[6]);
 
 #if LD245X_USE_FAST_MATH
@@ -50,7 +51,8 @@ int RadarTarget::setFromRaw5Bytes(const uint8_t* bytes, uint8_t len, uint8_t id)
   this->id = id;
   this->angle = static_cast<int16_t>(bytes[0] - 0x80);
   this->d = bytes[1];
-  this->v = bytes[3] * (bytes[2] == 0x00 ? 1 : -1);
+  this->directionByte = bytes[2];
+  this->v = bytes[3] * (directionByte == 0x00 ? 1 : -1);
 
   // Convert angle from degrees to radians for trig functions
   float angle_rad = this->angle * (static_cast<float>(M_PI) / 180.0f);

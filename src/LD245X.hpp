@@ -26,8 +26,8 @@ namespace esphome::ld245x {
 #define LD2450_SERIAL_SPEED 256000
 #define LD2450_DEFAULT_RETRY_COUNT_FOR_WAIT_FOR_MSG 1000
 
-#define LD2451_RADAR_MAX_RANGE 50  // m (50 meters)
-#define LD2451_MAX_SENSOR_TARGETS 3
+#define LD2451_RADAR_MAX_RANGE 100 // m
+#define LD2451_MAX_SENSOR_TARGETS 5
 #define LD2451_TARGET_SIZE 5
 #define LD2451_SERIAL_BUFFER 256
 #define LD2451_SERIAL_SPEED 115200
@@ -47,6 +47,10 @@ enum class LD245X_Commands : uint8_t {
     QueryMAC,
     QueryZoneFilter,
     SetZoneFilter,
+    SetDetection,
+    QueryDetection,
+    SetSensitivity,
+    QuerySensitivity,
     _Count
 };
 
@@ -70,6 +74,10 @@ static constexpr CommandDef COMMAND_TABLE[] = {
     { "QueryMAC",            0xA5, 2 },
     { "QueryZoneFilter",     0xC1, 0 },
     { "SetZoneFilter",       0xC2, 26 },
+    { "SetDetection",        0x02, 4 },
+    { "QueryDetection",      0x12, 0 },
+    { "SetSensitivity",      0x03, 4 },
+    { "QuerySensitivity",    0x13, 0 },
 };
 
 enum class SensorModel : uint8_t {
@@ -120,16 +128,19 @@ public:
     void  printTargets() const;
 
     const char* getNameString() const;
-    const char* getFirmwareString() const;
+    virtual const char* getFirmwareString() const;
+    uint16_t getFirmwareType() const { return firmwareType; }
+    uint16_t getProtocolVersion() const { return protocolVersion; }
+    uint16_t getCommandBufferSize() const { return commandBufferSize; }
     const char* getMacAddressString() const;
 
     /* ----- configuration helpers ------------------------------------- */
-    bool beginConfigurationSession();
-    bool endConfigurationSession();
-    bool queryFirmwareVersion();
+    virtual bool beginConfigurationSession();
+    virtual bool endConfigurationSession();
+    virtual bool queryFirmwareVersion();
     bool setSerialPortBaudRate(BaudRate baudRate);
     bool restoreFactorySetting();
-    bool rebootModule();
+    virtual bool rebootModule();
     bool setBluetoothEnabled(bool enabled=true);
     bool queryMacAddress();
 
@@ -159,7 +170,7 @@ protected:
     bool  sendRawCommand(LD245X_Commands cmd, const uint8_t* payload = nullptr, size_t payload_len = 0);
     void  setNameString(const char* name = nullptr);
 
-    static constexpr uint8_t MAX_TARGETS = 3;
+    static constexpr uint8_t MAX_TARGETS = LD2451_MAX_SENSOR_TARGETS;
 
     /* ----- data ------------------------------------------------------ */
     Stream* rs = nullptr;
@@ -176,7 +187,10 @@ protected:
 
     char name_string[20]     = {'\0'};
     char firmware_string[20] = {'\0'};
-    int16_t firmwareType     = {0};
+    uint16_t firmwareType = 0;
+    uint16_t protocolVersion = 0;
+    uint16_t commandBufferSize = 0;
+    bool parseConfigurationAck();
     uint8_t mac_bytes[6]     = {0};
     char    mac_string[18]   = {'\0'};
 

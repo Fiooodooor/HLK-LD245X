@@ -10,12 +10,14 @@ This Arduino library reads Hi-Link radar reports and sends configuration command
 | Sensor | Reports | Example baud rate | Distance unit in `RadarTarget::d` |
 | --- | --- | --- | --- |
 | LD2450 | Three target slots with position, speed and resolution | 256000 | mm |
-| LD2451 | Up to three vehicle targets with angle, speed and SNR | 115200 | m |
+| LD2451 | Vehicle reports, approach alarm, angle, speed and SNR | 115200 | m |
 | LD2420 | Presence and range from status lines or binary energy reports | 115200 | cm |
 
-LD2420 support is experimental. The driver reads `ON`, `OFF` and `Range` lines,
-or the presence and distance fields of a 35-byte energy payload. It does not
-expose individual gate energies. Check the baud rate for your firmware.
+See the [UART protocol guide](PROTOCOLS.md) for the command matrix, units,
+firmware differences and examples. LD2451 caches five targets and can deliver
+every record to a callback. LD2420 support is experimental. It includes status
+lines, 16 gate energies and a caller-supplied debug map buffer. Check the baud
+rate for your firmware.
 
 ## Hardware Compatibility
 
