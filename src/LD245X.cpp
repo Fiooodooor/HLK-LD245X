@@ -64,13 +64,18 @@ bool LD245X::waitForSensorMessage(bool waitForever)
 /* --------------------------------------------------------------------- */
 bool LD245X::update()
 {
-    if(read() >= 0)
-        return true;
-
-    return false;
+    // Zero is reserved for command acknowledgements.
+    return read() > 0;
 }
 
 /* --------------------------------------------------------------------- */
+void LD245X::countValidTargets()
+{
+    nrValidTargets = 0;
+    for (uint8_t i = 0; i < dataTargetsCount; ++i)
+        if (rt[i].isValid()) ++nrValidTargets;
+}
+
 uint8_t LD245X::getNrValidTargets() const
 {
     return nrValidTargets;
@@ -179,13 +184,13 @@ int LD245X::read(bool waitAvailable)
         } else {
             // Discard data header
             rxBuffer.discard(frameIndicatorsLen[2]);
-            int8_t result = parseRadarFrame();
-            if (result > 0) {
-                nrValidTargets = result;
+            const int result = parseRadarFrame();
+            if (result >= 0) {
+                countValidTargets();
 #if LD245X_ENABLE_PERFORMANCE_STATS
                 framesProcessed++;
 #endif
-                return nrValidTargets;
+                return 1;
             }
         }
     }
@@ -208,10 +213,10 @@ int LD245X::read(bool waitAvailable)
             return readDataCommandAck();
         }
 
-        int8_t result = parseRadarFrame();
-        if (result > 0) {
-            nrValidTargets = result;
-            return nrValidTargets;
+        const int result = parseRadarFrame();
+        if (result >= 0) {
+            countValidTargets();
+            return 1;
         }
     }
     return -1;
@@ -380,6 +385,7 @@ void LD245X::printTargets() const
 {
     LOG_INFO_TS("");
     for (uint8_t i = 0; i < dataTargetsCount; ++i) {
+        if (!rt[i].isValid()) continue;
         LOG_INFO(rt[i].format());
         LOG_INFO(" ");
     }

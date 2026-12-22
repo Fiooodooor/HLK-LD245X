@@ -40,6 +40,12 @@ jobs:
               test_radar_target.cpp ../src/RadarTarget.cpp -o test_radar_target_$integer
           done
 
+          for ring in 0 1; do
+            g++ -std=c++17 -Wall -Wextra -Istubs -DARDUINO=100 -DFORCE_HARDWARE_SERIAL \
+              -DLD245X_USE_CIRCULAR_BUFFER=$ring -fsanitize=address,undefined -fno-sanitize-recover=all \
+              test_driver.cpp ../src/*.cpp -o test_driver_$ring
+          done
+
       - name: Run tests
         id: run-tests
         run: |
@@ -48,6 +54,8 @@ jobs:
           ./test_debug_output
           ./test_radar_target_0
           ./test_radar_target_1
+          ./test_driver_0
+          ./test_driver_1
 
       - name: Test summary
         if: always()

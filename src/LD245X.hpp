@@ -205,6 +205,7 @@ protected:
 #endif
 
     /* ----- helpers --------------------------------------------------- */
+    void countValidTargets();
     int  readDataCommandAck();
     inline bool matchSequence(const uint8_t* data, const uint8_t* seq, size_t len) const {
         return memcmp(data, seq, len) == 0;

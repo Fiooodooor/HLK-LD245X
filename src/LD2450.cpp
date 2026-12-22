@@ -45,6 +45,8 @@ int LD2450::parseRadarFrame()
     rxBuffer.read(lenBytes, 2);
     uint16_t objectCount = word(lenBytes[1], lenBytes[0]);
 
+    // 03 00 is part of the fixed LD2450 report header.
+    if (objectCount != LD2450_MAX_SENSOR_TARGETS) return -3;
     uint16_t bytesExpected = objectCount * dataTargetSize;
     if (bytesExpected > sizeof(frameBuffer)) return -3;
 
@@ -61,8 +63,6 @@ int LD2450::parseRadarFrame()
     frameBufferBytesRead = rxBuffer.read(frameBuffer, bytesExpected);
     if (frameBufferBytesRead != static_cast<int>(bytesExpected)) return -3;
 
-    frameBuffer[frameBufferBytesRead] = '\0';
-
     // Read and verify footer
     uint8_t endBuf[5] = {};
     int seqRead = rxBuffer.read(endBuf, frameIndicatorsLen[3]);
@@ -73,19 +73,18 @@ int LD2450::parseRadarFrame()
     // Original implementation
     if (!rs || rs->available() < 2) return -4;
 
-    int read;
     uint8_t lenBytes[2], endBuf[5] = {};
     lenBytes[0] = rs->read();               // LSB
     lenBytes[1] = rs->read();               // MSB
     uint16_t objectCount = word(lenBytes[1], lenBytes[0]);
 
+    // 03 00 is part of the fixed LD2450 report header.
+    if (objectCount != LD2450_MAX_SENSOR_TARGETS) return -3;
     uint16_t bytesExpected = objectCount * dataTargetSize;
     if (bytesExpected > sizeof(frameBuffer)) return -3;
 
     frameBufferBytesRead = rs->readBytes(frameBuffer, bytesExpected);
     if (frameBufferBytesRead != static_cast<int>(bytesExpected)) return -3;
-
-    frameBuffer[frameBufferBytesRead] = '\0';
 
     int seqRead = rs->readBytes(endBuf, frameIndicatorsLen[3]);
     if (seqRead != static_cast<int>(frameIndicatorsLen[3])) return -2;

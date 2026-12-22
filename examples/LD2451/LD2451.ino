@@ -46,12 +46,9 @@ void setup() {
 
 void loop()
 {
-  int sensor_got_valid_targets;
-  if(ld2451.update()) {
-    sensor_got_valid_targets = ld2451.getNrValidTargets();
-    while(0<sensor_got_valid_targets--) {
-      auto target = ld2451.getTarget(sensor_got_valid_targets);
-      Serial.println(target.format().c_str());
-    }
+  if (!ld2451.update()) return;
+  for (uint8_t i = 0; i < ld2451.getSensorSupportedTargetCount(); ++i) {
+    const auto target = ld2451.getTarget(i);
+    if (target.isValid()) Serial.println(target.format().c_str());
   }
 }
