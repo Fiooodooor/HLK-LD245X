@@ -23,7 +23,7 @@ Warnings fail the build. Tests keep assertions active in optimized builds. The t
 | `driver_default`, `driver_minimal` | Default settings and a build without logging, performance counters or fast math |
 | `driver_ring_0`, `driver_ring_1` | Direct UART reads and a 128-byte ring, including a response larger than the ring |
 
-The driver suite also checks 512 frame offsets, back-to-back tracking and command replies, sparse and empty reports, and LD2420 status lines and energy frames.
+The driver suite also checks 512 frame offsets, interleaved reports and acknowledgements, LD2451 detection and sensitivity commands, multi-buffer vehicle reports, LD2420 gate energies and diagnostic maps, and command batching after a simulated two-step OPEN. See the [protocol guide](../PROTOCOLS.md) for the wire conventions.
 
 ## Sanitizers and lint
 
