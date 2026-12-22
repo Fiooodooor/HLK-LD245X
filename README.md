@@ -85,8 +85,18 @@ Keep radar traffic and debug output on separate ports.
 ### Arduino Library Manager (Recommended)
 1. Open the Arduino IDE.
 2. Go to **Sketch > Include Library > Manage Libraries**.
-3. Search for "HLK-LD245X".
-4. Click **Install** on the library by Fiooodooor.
+3. Search for **HLK-LD245X** by Miłosz Linkiewicz.
+4. Select version **1.0.0** and click **Install**.
+
+With Arduino CLI, refresh the index and install the same release.
+
+```sh
+arduino-cli lib update-index
+arduino-cli lib install "HLK-LD245X@1.0.0"
+```
+
+If the index is still updating, use the [1.0.0 release](https://github.com/Fiooodooor/HLK-LD245X/releases/tag/1.0.0)
+and **Sketch > Include Library > Add .ZIP Library**.
 
 ### Manual Installation
 1. Clone or download this repository from [GitHub](https://github.com/Fiooodooor/HLK-LD245X).
@@ -94,10 +104,17 @@ Keep radar traffic and debug output on separate ports.
 3. Restart the Arduino IDE.
 
 ### PlatformIO
-Add to your `platformio.ini`:
+Add the [registry package](https://registry.platformio.org/libraries/fiooodooor/HLK-LD245X)
+to the Arduino environment in `platformio.ini`.
+
+```ini
+lib_deps = fiooodooor/HLK-LD245X@1.0.0
 ```
-lib_deps = https://github.com/Fiooodooor/HLK-LD245X.git
-```
+
+To install the same source directly from the release tag, use
+`lib_deps = https://github.com/Fiooodooor/HLK-LD245X.git#1.0.0`.
+The [viewer](tools/radar_viewer/README.md) and [Linux reader](tools/raspberry_pi/README.md)
+are available separately in the repository.
 
 ## Usage
 
@@ -266,10 +283,10 @@ This project is licensed under the **BSD 3-Clause** License. See the [LICENSE](L
 ## Credits
 
 * Original library implementation by *Fiooodooor*.
-* Based on the official Hi-Link LD2450 / LD2451 sensor documentation and protocol.
+* Based on Hi-Link LD2450, LD2451 and LD2420 documentation.
 * Thanks to the open-source Arduino and PlatformIO communities for examples and tooling support.
 
 ---
 
-*Library compliant with Arduino Library Manager requirements: Valid ZIP structure, examples, proper keywords in `library.properties`, and no external dependencies.*
+[Release notes](CHANGELOG.md)
 

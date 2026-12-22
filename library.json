@@ -1,0 +1,45 @@
+{
+  "name": "HLK-LD245X",
+  "version": "1.0.0",
+  "description": "Arduino UART drivers for Hi-Link LD2450 target tracking, LD2451 vehicle speed and direction, and experimental LD2420 presence and gate energy reports.",
+  "keywords": [
+    "radar",
+    "mmwave",
+    "hi-link",
+    "ld2450",
+    "ld2451",
+    "ld2420",
+    "uart",
+    "tracking",
+    "presence"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Fiooodooor/HLK-LD245X.git"
+  },
+  "authors": [
+    {
+      "name": "Miłosz Linkiewicz",
+      "email": "milosz.lin@gmail.com",
+      "maintainer": true
+    }
+  ],
+  "license": "BSD-3-Clause",
+  "frameworks": "arduino",
+  "platforms": "*",
+  "headers": "HLK-LD245X.h",
+  "export": {
+    "include": [
+      "src/*",
+      "examples/*/*.ino",
+      "library.properties",
+      "library.json",
+      "keywords.txt",
+      "LICENSE",
+      "README.md",
+      "PROTOCOLS.md",
+      "CHANGELOG.md",
+      "SECURITY.md"
+    ]
+  }
+}
