@@ -1,130 +1,100 @@
 # HLK-LD245X
 
-[![License](https://img.shields.io/badge/license-BSD%203--Clause-blue.svg)](LICENSE)
-[![Release](https://img.shields.io/github/v/release/Fiooodooor/HLK-LD245X)](https://github.com/Fiooodooor/HLK-LD245X/releases)  
+[![PlatformIO Registry](https://badges.registry.platformio.org/packages/fiooodooor/library/HLK-LD245X.svg)](https://registry.platformio.org/libraries/fiooodooor/HLK-LD245X)
+[![GitHub release](https://img.shields.io/github/v/release/Fiooodooor/HLK-LD245X)](https://github.com/Fiooodooor/HLK-LD245X/releases/latest)
+[![BSD 3-Clause](https://img.shields.io/badge/license-BSD%203--Clause-blue.svg)](https://github.com/Fiooodooor/HLK-LD245X/blob/main/LICENSE)
 
-## Description
+Read Hi-Link radar reports over UART with Arduino or PlatformIO. Track people with **LD2450**, monitor passing vehicles with **LD2451**, or detect presence with **LD2420** (experimental).
 
-This Arduino library reads Hi-Link radar reports and sends configuration commands over a UART.
+## Quick start
 
-| Sensor | Reports | Example baud rate | Distance unit in `RadarTarget::d` |
-| --- | --- | --- | --- |
-| LD2450 | Three target slots with position, speed and resolution | 256000 | mm |
-| LD2451 | Vehicle reports, approach alarm, angle, speed and SNR | 115200 | m |
-| LD2420 | Presence and range from status lines or binary energy reports | 115200 | cm |
+**Using PlatformIO?** Open one of these complete ESP32 projects. Each includes `platformio.ini`, `src/main.cpp`, wiring instructions and sample output.
 
-See the [UART protocol guide](PROTOCOLS.md) for the command matrix, units,
-firmware differences and examples. LD2451 caches five targets and can deliver
-every record to a callback. LD2420 support is experimental. It includes status
-lines, 16 gate energies and a caller-supplied debug map buffer. Check the baud
-rate for your firmware.
+- [LD2450 · Track people](https://github.com/Fiooodooor/HLK-LD245X/tree/main/extras/platformio/LD2450) — position, distance, bearing and radial speed for up to three targets.
+- [LD2451 · Monitor vehicles](https://github.com/Fiooodooor/HLK-LD245X/tree/main/extras/platformio/LD2451) — count vehicles, find the nearest approaching one and check the radar's alarm.
+- [LD2420 · Detect presence](https://github.com/Fiooodooor/HLK-LD245X/tree/main/extras/platformio/LD2420) — read presence and range, plus all 16 gate readings when energy mode is active.
 
-## Live radar viewer
+**Using Arduino IDE?** Install **HLK-LD245X** in Library Manager, select your board and open **File → Examples → HLK-LD245X**. Choose the [LD2450](https://github.com/Fiooodooor/HLK-LD245X/blob/main/examples/LD2450/LD2450.ino), [LD2451](https://github.com/Fiooodooor/HLK-LD245X/blob/main/examples/LD2451/LD2451.ino) or [LD2420](https://github.com/Fiooodooor/HLK-LD245X/blob/main/examples/LD2420/LD2420.ino) sketch.
 
-Open the [Python viewer](tools/radar_viewer/README.md) on Windows or Linux to plot
-the examples' serial output or direct radar reports. Try the simulated display
-without hardware or extra packages using Python 3.10+ with Tk.
+**No sensor yet?** [Download the repository](https://github.com/Fiooodooor/HLK-LD245X/archive/refs/heads/main.zip), extract it and run `python tools/radar_viewer/viewer.py --demo` from its root with Python 3.10+ and Tk.
+
+## PlatformIO
+
+PlatformIO manages the board toolchain, Arduino framework and library dependencies. Install [PlatformIO IDE for VS Code](https://platformio.org/install/ide?install=vscode) or [PlatformIO Core](https://platformio.org/install/cli).
+
+### Run a project on ESP32
+
+1. Download the matching example from the [registry](https://registry.platformio.org/libraries/fiooodooor/HLK-LD245X) or open its folder under `extras/platformio` in the repository. Open the directory containing `platformio.ini`.
+2. With power off, connect radar TX to **GPIO16** for LD2450 or LD2420, or **GPIO26** for LD2451. Share ground and check the sensor's supply and UART logic levels. The PlatformIO examples only receive data, so radar RX can stay disconnected.
+3. Connect the ESP32 over USB. Use **Build**, **Upload** and **Monitor** in PlatformIO IDE, or run the following in the project directory.
 
 ```sh
-python tools/radar_viewer/viewer.py --demo
+pio run
+pio run -t upload
+pio device monitor
 ```
 
-For LD2420, start the [settings, live energy and scan panel](tools/radar_viewer/README.md#ld2420-studio)
-with `python tools/radar_viewer/viewer.py --studio`. Importing an XML profile
-does not change the connected module.
+The first build installs the dependencies. All three projects print to the USB monitor at **115200 baud**. The radar runs on a separate port, `Serial1`. Adjust `radarRx`, `radarTx` and `radarBaud` in `src/main.cpp` to match your board and firmware.
 
-### Screenshots
+For example, one LD2450 report might look like this.
 
-These demo views use simulated data. Click any image for the full-size view.
+```text
+Slot 0 | x=-3000 mm y=4000 mm | range=5000 mm | -37 deg | -125 cm/s
+```
 
-| LD2450 · Tracking | LD2451 · Vehicles | LD2420 · Range |
-| --- | --- | --- |
-| [![Three tracked targets](tools/radar_viewer/preview.png)](tools/radar_viewer/preview.png) | [![Two vehicles with signed speeds](tools/radar_viewer/ld2451.png)](tools/radar_viewer/ld2451.png) | [![Presence and distance](tools/radar_viewer/ld2420.png)](tools/radar_viewer/ld2420.png) |
+### Add the library to an existing project
 
-| LD2420 · Settings and thresholds | Live energy across 16 gates |
-| --- | --- |
-| [![Settings and XML profile](tools/radar_viewer/settings.png)](tools/radar_viewer/settings.png) | [![Live energy and thresholds](tools/radar_viewer/energy.png)](tools/radar_viewer/energy.png) |
-| **Noise scan** | **Recording replay** |
-| [![Mean and peak energy by gate](tools/radar_viewer/scan.png)](tools/radar_viewer/scan.png) | [![Recorded values and playback cursor](tools/radar_viewer/replay.png)](tools/radar_viewer/replay.png) |
+Add `fiooodooor/HLK-LD245X@^1.0.0` to your environment's `lib_deps`. Here is a complete configuration for a classic ESP32 Dev Module.
 
-## Raspberry Pi
+```ini
+[env:esp32dev]
+platform = espressif32@6.12.0
+board = esp32dev
+framework = arduino
+monitor_speed = 115200
+lib_deps = fiooodooor/HLK-LD245X@^1.0.0
+```
 
-- **Pi 3, 4 and 5 with 64-bit Linux**. Build the [headless C++ example](tools/raspberry_pi/README.md)
-  to print JSON reports directly from a USB-to-UART adapter. No desktop required.
-- **Pico, Pico W and Pico 2**. Install [Arduino-Pico](https://arduino-pico.readthedocs.io/en/latest/install.html),
-  select your board and open [LD2450](examples/LD2450/LD2450.ino),
-  [LD2451](examples/LD2451/LD2451.ino) or [LD2420](examples/LD2420/LD2420.ino).
-  The sketches use [Serial1](https://arduino-pico.readthedocs.io/en/latest/serial.html)
-  for radar data. Use the viewer in **Arduino** mode on the USB port.
-
-## Hardware Compatibility
-
-Choose a board with enough RAM and a free receive-capable UART. Connect the
-sensor TX to the board RX, sensor RX to the board TX, and share ground.
-Check the module datasheet for supply and logic levels. The examples use
-these board pins and send logs at 115200 baud.
-
-| Board | Radar RX / TX on board | Logs |
-| --- | --- | --- |
-| Arduino Mega | Serial1 | Serial |
-| Pico / Pico W / Pico 2 | Serial1 GP1 / GP0 | USB Serial |
-| ESP32 | Serial1 GPIO16 / GPIO17 for LD2450 and LD2420, GPIO26 / GPIO27 for LD2451 | Serial |
-| XIAO ESP32-C3 | Serial1 D9 / D10 | Serial |
-| ESP8266 | Swapped UART0 GPIO13 / GPIO15 | UART1 TX on GPIO2 |
-
-Adjust the example pins for your board. On ESP8266 connect a separate UART
-receiver to GPIO2 for diagnostics. [UART1 only transmits](https://arduino-esp8266.readthedocs.io/en/latest/reference.html#serial).
-Keep radar traffic and debug output on separate ports.
-
-## Dependencies
-
-- None (uses standard Arduino `Serial` class)
+Include `<Arduino.h>` and `<HLK-LD245X.h>` in `src/main.cpp`. Use `@1.0.1` for an exact version pin. To install from Git, use `https://github.com/Fiooodooor/HLK-LD245X.git#1.0.1` as the dependency.
 
 ## Installation
 
-### Arduino Library Manager (Recommended)
-1. Open the Arduino IDE.
-2. Go to **Sketch > Include Library > Manage Libraries**.
-3. Search for **HLK-LD245X** by Miłosz Linkiewicz.
-4. Select version **1.0.0** and click **Install**.
+### Arduino IDE and CLI
 
-With Arduino CLI, refresh the index and install the same release.
+Search for **HLK-LD245X** by Miłosz Linkiewicz in Arduino Library Manager, or install it using Arduino CLI.
 
 ```sh
 arduino-cli lib update-index
-arduino-cli lib install "HLK-LD245X@1.0.0"
+arduino-cli lib install "HLK-LD245X@1.0.1"
 ```
 
-If the index is still updating, use the [1.0.0 release](https://github.com/Fiooodooor/HLK-LD245X/releases/tag/1.0.0)
-and **Sketch > Include Library > Add .ZIP Library**.
+For manual installation, download `HLK-LD245X-1.0.1.zip` from the [release](https://github.com/Fiooodooor/HLK-LD245X/releases/tag/1.0.1) and select **Sketch → Include Library → Add .ZIP Library**. The Arduino drivers have no external library dependencies.
 
-### Manual Installation
-1. Clone or download this repository from [GitHub](https://github.com/Fiooodooor/HLK-LD245X).
-2. Copy the `HLK-LD245X` folder to your Arduino libraries directory (e.g., `Documents/Arduino/libraries/`).
-3. Restart the Arduino IDE.
+## Hardware compatibility
 
-### PlatformIO
-Add the [registry package](https://registry.platformio.org/libraries/fiooodooor/HLK-LD245X)
-to the Arduino environment in `platformio.ini`.
+Use a free hardware UART. For configuration commands, connect sensor RX to the board's TX as well as sensor TX to RX. Check your module's voltage requirements. Keep debug output on a separate port.
 
-```ini
-lib_deps = fiooodooor/HLK-LD245X@1.0.0
-```
+- **Arduino Mega** — radar on `Serial1`, monitor on `Serial`.
+- **ESP32 Dev Module** — RX/TX on GPIO16/17 for LD2450 and LD2420, GPIO26/27 for LD2451. Pick other pins if these are reserved on your board.
+- **XIAO ESP32-C3** — RX/TX on D9/D10.
+- **ESP8266** — swapped UART0 on GPIO13/15. Connect a separate receiver to GPIO2 for logs because [UART1 only transmits](https://arduino-esp8266.readthedocs.io/en/latest/reference.html#serial).
+- **Pico, Pico W and Pico 2** — use [Arduino-Pico](https://arduino-pico.readthedocs.io/en/latest/install.html) with `Serial1` on GP1/GP0 and USB Serial for logs.
 
-To install the same source directly from the release tag, use
-`lib_deps = https://github.com/Fiooodooor/HLK-LD245X.git#1.0.0`.
-The [viewer](tools/radar_viewer/README.md) and [Linux reader](tools/raspberry_pi/README.md)
-are available separately in the repository.
+### Radar baud rates and units
+
+- **LD2450** uses 256000 baud by default. Position and distance are in mm, velocity in cm/s.
+- **LD2451** uses 115200 baud. Distance is in m and speed in km/h. The driver caches five vehicles. Use `onTarget()` to process every reported vehicle.
+- **LD2420** uses 115200 baud in these examples. Some firmware needs 256000. Range is in cm. Status mode can report presence before a range is available.
+
+See the [UART protocol guide](https://github.com/Fiooodooor/HLK-LD245X/blob/main/PROTOCOLS.md) for commands, zone coordinates, direction conventions and firmware differences.
 
 ## Usage
 
-Use `#include <HLK-LD245X.h>` for all three drivers or include the header for your sensor directly.
-
-### Basic Example
-On an Arduino Mega, connect one LD2450 to `Serial1`.
+This example listens to an LD2450 on an Arduino Mega. It leaves the sensor's settings unchanged.
 
 ```cpp
-#include <LD2450.hpp>
+#include <Arduino.h>
+#include <HLK-LD245X.h>
 using namespace esphome::ld245x;
 
 LD2450 radar;
@@ -132,7 +102,7 @@ LD2450 radar;
 void setup() {
   Serial.begin(115200);
   Serial1.begin(LD2450_SERIAL_SPEED);
-  radar.begin(Serial1);
+  radar.begin(Serial1, false);
 }
 
 void loop() {
@@ -144,149 +114,102 @@ void loop() {
 }
 ```
 
-`update()` returns true for a complete report, including one with no targets.
-`getNrValidTargets()` counts detections. Slot IDs can have gaps, so scan all
-supported slots and check `isValid()`. A failed read leaves the previous report
-available. Use `format(false)` or `toJson(false)` to include an invalid target.
-The buffer overloads return -1 if the result will not fit. `toJsonArray()`
-includes the trailing NUL in its success length. `getZoneFilter()` returns
-a JSON object with `ZoneFiltering`, `z0`, `z1` and `z2` keys.
+`update()` returns true for a complete report, including one with no targets. A failed read leaves the previous report available. `getNrValidTargets()` counts detections. Slot IDs can have gaps, so scan all supported slots and check `isValid()`.
 
-See the [examples](examples/) for per-board wiring and configuration commands.
+Use `format(false)` or `toJson(false)` to include an invalid target. The buffer overloads return -1 if the result will not fit. `toJsonArray()` includes the trailing NUL in its success length. `getZoneFilter()` returns a JSON object with `ZoneFiltering`, `z0`, `z1` and `z2` keys.
 
-### Debug output
+## Live radar viewer
 
-Library logs go to `Serial` by default. To use another Arduino `Print`
-destination, initialize it in `setup()` before starting the radar. For example,
-on a Mega with the radar on `Serial1` you can use `Serial2` for logs.
+The [Python viewer](https://github.com/Fiooodooor/HLK-LD245X/blob/main/tools/radar_viewer/README.md) runs on Windows and Linux. It accepts direct UART reports or the log format from the [Arduino sketches](https://github.com/Fiooodooor/HLK-LD245X/tree/main/examples). Use those sketches for plotting LD2450 and LD2451. The PlatformIO tracking and vehicle projects print human-readable summaries for the serial monitor.
+
+Run either command from the repository root. The viewer is distributed with the repository, separately from the embedded library package.
+
+```sh
+python tools/radar_viewer/viewer.py --demo
+python tools/radar_viewer/viewer.py --studio
+```
+
+LD2420 studio supports configuration readback, gate thresholds, XML profiles, noise scans and CSV replay. Opening an XML file leaves the module unchanged. Writing settings requires a direct UART connection and confirmation.
+
+## Raspberry Pi
+
+For Pi 3, 4 and 5 with 64-bit Linux, build the [headless C++ reader](https://github.com/Fiooodooor/HLK-LD245X/blob/main/tools/raspberry_pi/README.md) to print JSON reports from a USB-to-UART adapter. For Pico boards, follow the Arduino instructions above.
+
+## Debugging and tuning
+
+Library logs go to `Serial`. To redirect them, initialize another Arduino `Print` destination before starting the radar. For example, on a Mega with the radar on `Serial1`, use `Serial2` for logs.
 
 ```cpp
 Serial2.begin(115200);
 esphome::ld245x::Debug::setOutput(Serial2);
 ```
 
-The setting applies to all radar instances. Keep the destination alive until
-you switch outputs. Call `esphome::ld245x::Debug::setOutput(Serial)` to restore
-the default. Direct `Serial.print()` calls in your sketch still use `Serial`.
+This applies to all radar instances. Keep the destination alive until you switch outputs. Use `Debug::setOutput(Serial)` to restore the default. Direct `Serial.print()` calls still use `Serial`.
 
-## Performance Features & Configuration
+Poll often and access each driver from one task at a time. The default receive ring adds 2048 bytes per instance. On small boards, check RAM use after compiling. To change the buffer size in PlatformIO, apply the flag to the whole project in `platformio.ini`.
 
-### Circular Buffer
-
-The ring buffer is filled while the driver polls the UART. Poll often enough
-to avoid overflowing the board's hardware receive buffer. Access each driver
-from one task at a time, or synchronize access externally.
-
-Set options in `src/LD245X_Config.h` or pass compiler flags to **both** the
-sketch and library sources. Defining a flag only in a sketch can give the
-library a different object layout.
-
-```cpp
-#define LD245X_USE_CIRCULAR_BUFFER 1    // Enable circular buffer (default: 1)
-#define LD245X_RX_BUFFER_SIZE 2048      // Buffer size in bytes (default: 2048)
+```ini
+build_flags = -DLD245X_RX_BUFFER_SIZE=1024
 ```
 
-**Usage with Performance Monitoring on ESP32**
-```cpp
-void loop() {
-  if (radar.update()) {
-    // Process targets...
-  }
+Apply the same flags to the sketch and library sources. A sketch-only definition can change the object layout. See [LD245X_Config.h](https://github.com/Fiooodooor/HLK-LD245X/blob/main/src/LD245X_Config.h) for the defaults.
 
-  // Optional: Monitor buffer usage
-  if (radar.getBufferOverruns() > 0) {
-    Serial.printf("Warning: %lu buffer overruns detected\n",
-                  static_cast<unsigned long>(radar.getBufferOverruns()));
-  }
+- `LD245X_USE_CIRCULAR_BUFFER=0` selects the stream parser.
+- `LD245X_USE_FAST_MATH=1` uses `hypotf`. With fast math enabled, `LD245X_USE_INTEGER_MATH=1` approximates the bearing. Distance still uses floating point.
+- `LD245X_ENABLE_PERFORMANCE_STATS=1` enables counters with the ring buffer. They cannot detect bytes lost in the hardware UART.
 
-  Serial.printf("Buffer usage: %zu/%zu bytes\n",
-                radar.getRxBufferUsage(),
-                radar.getRxBufferCapacity());
-}
-```
-
-### Math Optimizations
-
-The library uses optimized mathematical operations for faster target calculations:
-
-**Features:**
-- Uses `hypot()` instead of `sqrt(pow(x,2) + pow(y,2))` for distance calculation
-- Uses `atan2f()` (single precision) instead of `atan2()` for angle calculation
-- Optional integer approximation for the bearing. Distance still uses floating point.
-
-**Configuration:**
-```cpp
-#define LD245X_USE_FAST_MATH 1        // Enable optimized math (default: 1)
-#define LD245X_USE_INTEGER_MATH 0     // Use integer-only math (default: 0)
-```
-
-### Performance Statistics
-
-These counters require the ring buffer and performance statistics. They cannot detect bytes lost by the underlying hardware UART.
-
-**Configuration:**
-```cpp
-#define LD245X_ENABLE_PERFORMANCE_STATS 1  // Enable stats (default: 1)
-```
-
-**Available Metrics:**
 ```cpp
 uint32_t bytesReceived = radar.getBytesReceived();
 uint32_t framesProcessed = radar.getFramesProcessed();
 uint32_t bufferOverruns = radar.getBufferOverruns();
 uint32_t syncLosses = radar.getSyncLosses();
 size_t bufferUsage = radar.getRxBufferUsage();
-
-// Reset statistics
+size_t bufferCapacity = radar.getRxBufferCapacity();
 radar.resetPerformanceStats();
 ```
 
-### Memory Usage
-
-**Default Configuration (per sensor):**
-- LD2450 base: ~1.2 KB
-- With circular buffer: ~3.2 KB (adds 2 KB buffer)
-- Arduino Mega (8KB RAM): ~40% per sensor
-- ESP32 (520KB RAM): Negligible impact
-
-**Optimization Options:**
-- Reduce buffer size: `#define LD245X_RX_BUFFER_SIZE 1024` (minimum 512 bytes recommended)
-- Disable performance stats: `#define LD245X_ENABLE_PERFORMANCE_STATS 0`
-- Disable circular buffer: `#define LD245X_USE_CIRCULAR_BUFFER 0` (reverts to original behavior)
-
 ## Troubleshooting
 
-- **No data received**: Check wiring, baud rate, and power supply. Ensure TX/RX are not swapped.
-- **Garbled output**: Verify baud rate matches the model and firmware.
-- **Compilation errors**: Ensure Arduino IDE version >= 1.8.0.
-- **Sensor not responding**: Reset the sensor by powering it off/on.
-
-## Tests and security
-
-Follow the [build and test guide](test/README.md) to reproduce the native and board checks.
-Report potential vulnerabilities privately using the [security policy](SECURITY.md).
+- **Only the startup message appears.** Check sensor power, shared ground, TX to RX wiring, GPIO selection and radar baud.
+- **Unreadable text.** Set the serial monitor to 115200 baud. Check the separate sensor baud against your firmware.
+- **Port busy.** Close the monitor before opening the same port in the viewer or uploading firmware.
 
 ## Contributing
 
-Contributions are welcome! Please fork the repository, make changes, and submit a pull request. For major changes, open an issue first.
+See the [build and test guide](https://github.com/Fiooodooor/HLK-LD245X/blob/main/test/README.md) before submitting a pull request. Include an example report or test for changes to a decoder. Report vulnerabilities privately using the [security policy](https://github.com/Fiooodooor/HLK-LD245X/blob/main/SECURITY.md).
 
-1. Fork the project.
-2. Create a feature branch (`git checkout -b feature/AmazingFeature`).
-3. Commit changes (`git commit -m 'Add some AmazingFeature'`).
-4. Push to the branch (`git push origin feature/AmazingFeature`).
-5. Open a Pull Request.
+Originally developed by [Fiooodooor](https://github.com/Fiooodooor) using Hi-Link protocol documentation. Released under the [BSD 3-Clause license](https://github.com/Fiooodooor/HLK-LD245X/blob/main/LICENSE).
 
-## License
+[Release notes](https://github.com/Fiooodooor/HLK-LD245X/blob/main/CHANGELOG.md)
 
-This project is licensed under the **BSD 3-Clause** License. See the [LICENSE](LICENSE) file for details.
+## Screenshots
 
-## Credits
+The following views use simulated data. Select an image to open it at full size.
 
-* Original library implementation by *Fiooodooor*.
-* Based on Hi-Link LD2450, LD2451 and LD2420 documentation.
-* Thanks to the open-source Arduino and PlatformIO communities for examples and tooling support.
+**LD2450 · Tracking three targets**
 
----
+[![LD2450 · Tracking three targets](https://raw.githubusercontent.com/Fiooodooor/HLK-LD245X/1.0.0/tools/radar_viewer/preview.png)](https://raw.githubusercontent.com/Fiooodooor/HLK-LD245X/1.0.0/tools/radar_viewer/preview.png)
 
-[Release notes](CHANGELOG.md)
+**LD2451 · Vehicle speed and bearing**
 
+[![LD2451 · Vehicle speed and bearing](https://raw.githubusercontent.com/Fiooodooor/HLK-LD245X/1.0.0/tools/radar_viewer/ld2451.png)](https://raw.githubusercontent.com/Fiooodooor/HLK-LD245X/1.0.0/tools/radar_viewer/ld2451.png)
+
+**LD2420 · Presence and distance**
+
+[![LD2420 · Presence and distance](https://raw.githubusercontent.com/Fiooodooor/HLK-LD245X/1.0.0/tools/radar_viewer/ld2420.png)](https://raw.githubusercontent.com/Fiooodooor/HLK-LD245X/1.0.0/tools/radar_viewer/ld2420.png)
+
+**LD2420 · Gate thresholds and XML settings**
+
+[![LD2420 · Gate thresholds and XML settings](https://raw.githubusercontent.com/Fiooodooor/HLK-LD245X/1.0.0/tools/radar_viewer/settings.png)](https://raw.githubusercontent.com/Fiooodooor/HLK-LD245X/1.0.0/tools/radar_viewer/settings.png)
+
+**LD2420 · Live energy across 16 gates**
+
+[![LD2420 · Live energy across 16 gates](https://raw.githubusercontent.com/Fiooodooor/HLK-LD245X/1.0.0/tools/radar_viewer/energy.png)](https://raw.githubusercontent.com/Fiooodooor/HLK-LD245X/1.0.0/tools/radar_viewer/energy.png)
+
+**LD2420 · Noise scan with mean and peak levels**
+
+[![LD2420 · Noise scan with mean and peak levels](https://raw.githubusercontent.com/Fiooodooor/HLK-LD245X/1.0.0/tools/radar_viewer/scan.png)](https://raw.githubusercontent.com/Fiooodooor/HLK-LD245X/1.0.0/tools/radar_viewer/scan.png)
+
+**LD2420 · Recorded gate energy and playback cursor**
+
+[![LD2420 · Recorded gate energy and playback cursor](https://raw.githubusercontent.com/Fiooodooor/HLK-LD245X/1.0.0/tools/radar_viewer/replay.png)](https://raw.githubusercontent.com/Fiooodooor/HLK-LD245X/1.0.0/tools/radar_viewer/replay.png)

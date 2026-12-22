@@ -1,3 +1,9 @@
+# HLK-LD245X 1.0.1
+
+- Open a standalone PlatformIO project for [LD2450 tracking](https://github.com/Fiooodooor/HLK-LD245X/tree/1.0.1/extras/platformio/LD2450), [LD2451 vehicles](https://github.com/Fiooodooor/HLK-LD245X/tree/1.0.1/extras/platformio/LD2451) or [LD2420 presence](https://github.com/Fiooodooor/HLK-LD245X/tree/1.0.1/extras/platformio/LD2420). Each project includes ESP32 wiring, sample output and a buildable configuration.
+- Start with the Arduino and PlatformIO instructions at the top of the README. Screenshots load directly from GitHub and the setup instructions use lists for narrow registry pages.
+- CI installs the packaged library and builds all three projects from the archive. The driver sources and UART behavior are unchanged from 1.0.0.
+
 # HLK-LD245X 1.0.0
 
 ## Radar drivers
