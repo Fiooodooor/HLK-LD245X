@@ -19,6 +19,16 @@ every record to a callback. LD2420 support is experimental. It includes status
 lines, 16 gate energies and a caller-supplied debug map buffer. Check the baud
 rate for your firmware.
 
+## Live radar viewer
+
+Open the [Python viewer](tools/radar_viewer/README.md) on Windows or Linux to plot
+the examples' serial output or direct radar reports. Try the simulated display
+without hardware or extra packages using Python 3.10+ with Tk.
+
+```sh
+python tools/radar_viewer/viewer.py --demo
+```
+
 ## Hardware Compatibility
 
 Choose a board with enough RAM and a free receive-capable UART. Connect the
