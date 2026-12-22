@@ -132,7 +132,7 @@ bool LD2420::beginConfigurationSession()
         return false;
     }
     if (readLD2420Response() == 0) {
-        LOG_INFO_TS("LD2420: Command mode entered successfully (protocol v2, buffer 1024 bytes)\n");
+        LOG_INFO_TS("LD2420: Command mode entered successfully\n");
         return true;
     }
     LOG_ERROR_TS("LD2420: Command mode ACK failed\n");
@@ -154,17 +154,18 @@ bool LD2420::queryFirmwareVersion()
     if (!sendLD2420Command(0x0000)) return false;
     if (readLD2420Response() != 0) return false;
 
-    if (frameBufferBytesRead < 12) return false;
+    if (frameBufferBytesRead < 6) return false;
 
     uint16_t retCmd = word(frameBuffer[1], frameBuffer[0]);
     uint16_t retVal = word(frameBuffer[3], frameBuffer[2]);
     if (retCmd != 0x0100 || retVal != 0) return false;
 
     uint16_t strLen = word(frameBuffer[5], frameBuffer[4]);
-    if (frameBufferBytesRead < static_cast<int>(6 + strLen)) return false;
+    if (!strLen || strLen > frameBufferBytesRead - 6 || strLen >= sizeof(ld2420_firmware_string))
+        return false;
 
     snprintf(ld2420_firmware_string, sizeof(ld2420_firmware_string),
-             "%.*s", strLen, reinterpret_cast<const char*>(frameBuffer + 6));
+             "%.*s", static_cast<int>(strLen), reinterpret_cast<const char*>(frameBuffer + 6));
     LOG_INFO_FTS("LD2420 firmware: %s\n", ld2420_firmware_string);
 
     return true;
@@ -179,6 +180,8 @@ bool LD2420::sendLD2420Command(uint16_t cmd, const uint8_t* payload, size_t payl
     }
 
     uint8_t frame[256];
+    // Two four-byte markers, a two-byte length and a two-byte command.
+    if (payload_len > sizeof(frame) - 12 || (payload_len && !payload)) return false;
     size_t pos = 0;
 
     // Header: FD FC FB FA
@@ -207,7 +210,9 @@ bool LD2420::sendLD2420Command(uint16_t cmd, const uint8_t* payload, size_t payl
     LOG_DEBUG_FTS("LD2420 send cmd 0x%04X (%zu bytes)\n", cmd, pos);
     size_t written = rs->write(frame, pos);
     rs->flush();
-    return written == pos;
+    if (written != pos) return false;
+    expectedAck = cmd + 0x0100;
+    return true;
 }
 
 /* --------------------------------------------------------------------- */
@@ -222,6 +227,9 @@ int LD2420::readLD2420Response()
 
         int hdrPos = rxBuffer.find(frameIndicatorsSeq[0], frameIndicatorsLen[0]);
         if (hdrPos < 0) {
+            // Keep a partial command header while making room for the reply.
+            if (rxBuffer.available() >= frameIndicatorsLen[0])
+                rxBuffer.discard(rxBuffer.available() - frameIndicatorsLen[0] + 1);
             delay(1);
             continue;
         }
@@ -260,11 +268,9 @@ int LD2420::readLD2420Response()
 
         LOG_DEBUG_PRINT_BYTES(frameBuffer, frameBufferBytesRead);
 
-        if (frameBufferBytesRead >= 4) {
-            uint16_t retVal = word(frameBuffer[3], frameBuffer[2]);
-            return (retVal == 0) ? 0 : -static_cast<int>(retVal);
-        }
-        return -7;
+        if (frameBufferBytesRead < 4) return -7;
+        if (word(frameBuffer[1], frameBuffer[0]) != expectedAck) continue;
+        return word(frameBuffer[3], frameBuffer[2]) == 0 ? 0 : -8;
     }
     return -1;
 #else
@@ -291,11 +297,9 @@ int LD2420::readLD2420Response()
 
         LOG_DEBUG_PRINT_BYTES(frameBuffer, frameBufferBytesRead);
 
-        if (frameBufferBytesRead >= 4) {
-            uint16_t retVal = word(frameBuffer[3], frameBuffer[2]);
-            return (retVal == 0) ? 0 : -static_cast<int>(retVal);
-        }
-        return -7;
+        if (frameBufferBytesRead < 4) return -7;
+        if (word(frameBuffer[1], frameBuffer[0]) != expectedAck) continue;
+        return word(frameBuffer[3], frameBuffer[2]) == 0 ? 0 : -8;
     }
     return -1;
 #endif
@@ -306,7 +310,7 @@ int LD2420::readLD2420Response()
 /* --------------------------------------------------------------------- */
 bool LD2420::writeRegister(uint16_t chipAddr, const uint16_t* addrDataPairs, uint8_t numPairs)
 {
-    if (numPairs == 0 || numPairs > 15) return false;
+    if (!addrDataPairs || numPairs == 0 || numPairs > 15) return false;
     uint8_t payload[2 + 4 * 15];
     size_t pos = 0;
     payload[pos++] = chipAddr & 0xFF;
@@ -324,7 +328,7 @@ bool LD2420::writeRegister(uint16_t chipAddr, const uint16_t* addrDataPairs, uin
 /* --------------------------------------------------------------------- */
 bool LD2420::readRegister(uint16_t chipAddr, const uint16_t* regAddrs, uint8_t numRegs, uint16_t* outData)
 {
-    if (numRegs == 0 || numRegs > 30) return false;
+    if (!regAddrs || !outData || numRegs == 0 || numRegs > 30) return false;
     uint8_t payload[2 + 2 * 30];
     size_t pos = 0;
     payload[pos++] = chipAddr & 0xFF;
@@ -355,7 +359,7 @@ bool LD2420::configureABDParameters(const uint8_t* payload, size_t len)
 /* --------------------------------------------------------------------- */
 bool LD2420::readABDParameters(const uint8_t* paramNames, uint8_t numParams, uint8_t* outValues, size_t outLen)
 {
-    if (!paramNames || numParams == 0) return false;
+    if (!paramNames || !outValues || !numParams || numParams > 32 || outLen < 4 * numParams) return false;
     uint8_t payload[2 * 32];
     size_t pos = 0;
     for (uint8_t i = 0; i < numParams && pos + 2 <= sizeof(payload); ++i) {
@@ -394,7 +398,7 @@ bool LD2420::configureSystemParameters(const uint8_t* payload, size_t len)
 /* --------------------------------------------------------------------- */
 bool LD2420::readSystemParameters(const uint8_t* paramNames, uint8_t numParams, uint8_t* outValues, size_t outLen)
 {
-    if (!paramNames || numParams == 0) return false;
+    if (!paramNames || !outValues || !numParams || numParams > 32 || outLen < 4 * numParams) return false;
     uint8_t payload[2 * 32];
     size_t pos = 0;
     for (uint8_t i = 0; i < numParams && pos + 2 <= sizeof(payload); ++i) {
@@ -454,7 +458,8 @@ void LD2420::clearSerialBuffer()
 #if LD245X_USE_CIRCULAR_BUFFER
     rxBuffer.clear();
 #endif
-    while (rs && rs->available()) rs->read();
+    const int pending = rs ? rs->available() : 0;
+    for (int i = 0; i < pending; ++i) rs->read();
 }
 
 }  // namespace esphome::ld245x

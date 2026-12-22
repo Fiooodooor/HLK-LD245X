@@ -72,7 +72,30 @@ static void testCommands() {
     assert(uart.tx.empty());
 }
 
+static void testLD2420() {
+    HardwareSerial uart;
+    LD2420 radar;
+    radar.begin(uart, false);
+    uart.rx = ack(0x00, {5,0,'1','.','5','.','4'});
+    assert(radar.queryFirmwareVersion());
+    assert(String(radar.getLD2420FirmwareString()) == "1.5.4");
+    uart.rx = ack(0x00, {255,255,1,2,3,4,5,6});
+    assert(!radar.queryFirmwareVersion());
+    uart.rx = ack(0x11);
+    assert(!radar.endConfigurationSession());
+    uart.rx = ack(0xFE);
+    assert(radar.endConfigurationSession());
+    uart.tx.clear();
+    const uint8_t oversized[245] = {};
+    assert(!radar.configureSystemParameters(oversized, sizeof(oversized)));
+    assert(!radar.sendCustomCommand(0x60, nullptr, 3));
+    assert(!radar.readRegister(0, nullptr, 1, nullptr));
+    assert(!radar.writeRegister(0, nullptr, 1));
+    assert(uart.tx.empty());
+}
+
 int main() {
     testReports();
+    testLD2420();
     testCommands();
 }

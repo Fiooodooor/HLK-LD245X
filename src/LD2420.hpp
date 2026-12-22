@@ -56,6 +56,7 @@ private:
     int readLD2420Response();
     void clearSerialBuffer();
 
+    uint16_t expectedAck = 0;
     char ld2420_firmware_string[32] = {'\0'};
 };
 
