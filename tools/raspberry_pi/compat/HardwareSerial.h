@@ -3,7 +3,10 @@
 #include "Arduino.h"
 #include <asm/termbits.h>
 #include <cerrno>
+#include <charconv>
 #include <fcntl.h>
+#include <filesystem>
+#include <string_view>
 #include <stdexcept>
 #include <sys/ioctl.h>
 #include <system_error>
@@ -13,9 +16,27 @@
 class HardwareSerial {
     int fd;
 
+    // Resolve stable udev links, then construct the device name from a
+    // known UART family and a decimal index. Never open a caller's raw path.
+    static int openPort(const char* path) {
+        const auto device = std::filesystem::canonical(path).string();
+        for (std::string_view prefix : {"/dev/ttyUSB", "/dev/ttyACM", "/dev/ttyAMA",
+                                        "/dev/ttyS", "/dev/pts/"}) {
+            if (device.compare(0, prefix.size(), prefix) != 0) continue;
+            const char* first = device.data() + prefix.size();
+            const char* end = device.data() + device.size();
+            unsigned index;
+            const auto result = std::from_chars(first, end, index);
+            if (result.ec != std::errc{} || result.ptr != end) break;
+            const auto port = std::string(prefix) + std::to_string(index);
+            if (device != port) break;
+            return ::open(port.c_str(), O_RDONLY | O_NOFOLLOW | O_NOCTTY | O_NONBLOCK | O_CLOEXEC);
+        }
+        throw std::invalid_argument("Unsupported serial device");
+    }
+
 public:
-    HardwareSerial(const char* path, unsigned baud)
-        : fd(::open(path, O_RDONLY | O_NOCTTY | O_NONBLOCK | O_CLOEXEC)) {
+    HardwareSerial(const char* path, unsigned baud) : fd(openPort(path)) {
         if (fd < 0) throw std::system_error(errno, std::generic_category(), path);
 
         // termios2 supports the LD2450's nonstandard 256000 baud rate.

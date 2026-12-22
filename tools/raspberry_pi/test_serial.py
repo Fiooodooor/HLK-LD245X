@@ -5,6 +5,7 @@ import os
 import select
 import subprocess
 import sys
+import tempfile
 import time
 import unittest
 
@@ -70,6 +71,18 @@ class Monitor(unittest.TestCase):
         self.assertTrue(self.report(b"ON\r\n")[0]["valid"])
         self.assertEqual(self.report(b"Range 142\r\n")[0]["distance"], 142)
         self.assertEqual(self.report(b"OFF\r\n"), [])
+
+    def test_reject_non_serial_paths(self):
+        with tempfile.TemporaryDirectory() as directory:
+            alias = os.path.join(directory, "ttyUSB0")
+            os.symlink("/dev/null", alias)
+            for path in ("/dev/null", "/dev/pts/../zero", alias, __file__):
+                with self.subTest(path=path):
+                    result = subprocess.run(
+                        [BINARY, "LD2450", path], capture_output=True, timeout=2
+                    )
+                    self.assertEqual(result.returncode, 1)
+                    self.assertIn(b"Unsupported serial device", result.stderr)
 
     def test_bad_arguments(self):
         for model, baud in [

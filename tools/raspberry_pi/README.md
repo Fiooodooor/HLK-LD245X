@@ -19,7 +19,9 @@ Connect the module TX to the adapter RX and use a common ground. Follow the
 module documentation for supply and signal levels. Leave the adapter TX
 disconnected. Use an adapter capable of the selected baud rate and close any
 other serial monitor. List available ports with `ls -l /dev/serial/by-id/`.
-Replace the example port with your device. Run one command at a time and
+Use a numbered ttyUSB, ttyACM, ttyAMA or ttyS device, or a stable link to one.
+The reader also accepts numbered Linux pseudo-terminals for testing. It checks
+the resolved device path before opening it. Run one command at a time and
 press Ctrl+C to stop.
 
 ```sh
