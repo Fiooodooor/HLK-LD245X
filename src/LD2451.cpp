@@ -90,8 +90,8 @@ int LD2451::parseRadarFrame()
     if (rxBuffer.read(lenBytes, 2) != 2) return -4;
     uint16_t bytesExpected = word(lenBytes[1], lenBytes[0]);
 
-    if (bytesExpected < 2 || bytesExpected > sizeof(frameBuffer) ||
-        (bytesExpected - 2) % dataTargetSize != 0) return -4;
+    if (bytesExpected != 0 && (bytesExpected < 2 || bytesExpected > sizeof(frameBuffer) ||
+        (bytesExpected - 2) % dataTargetSize != 0)) return -4;
 
     // Drain in chunks so the payload can be larger than the ring.
     start = millis();
@@ -119,8 +119,8 @@ int LD2451::parseRadarFrame()
     if (!rs || rs->readBytes(lenBytes, 2) != 2) return -4;
     uint16_t bytesExpected = word(lenBytes[1], lenBytes[0]);
 
-    if (bytesExpected < 2 || bytesExpected > sizeof(frameBuffer) ||
-        (bytesExpected - 2) % dataTargetSize != 0) return -4;
+    if (bytesExpected != 0 && (bytesExpected < 2 || bytesExpected > sizeof(frameBuffer) ||
+        (bytesExpected - 2) % dataTargetSize != 0)) return -4;
 
     frameBufferBytesRead = rs->readBytes(frameBuffer, bytesExpected);
     if (frameBufferBytesRead != bytesExpected) return -3;
@@ -129,6 +129,15 @@ int LD2451::parseRadarFrame()
     if (seqRead != frameIndicatorsLen[3]) return -2;
     if (!matchSequence(endBuf, frameIndicatorsSeq[3], frameIndicatorsLen[3])) return -1;
 #endif
+
+    // Some LD2451 units report idle using a zero-length payload.
+    // The full footer has been validated in either UART path.
+    if (frameBufferBytesRead == 0) {
+        approachAlarm = false;
+        reportedCount = 0;
+        for (uint8_t id = 0; id < dataTargetsCount; ++id) rt[id] = RadarTarget();
+        return 0;
+    }
 
     // Two status bytes are followed by one five-byte record per target.
     const uint8_t objectCount = frameBuffer[0];

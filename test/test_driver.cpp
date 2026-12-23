@@ -368,7 +368,38 @@ static void testPresence() {
     assert(radar.update() && radar.getNrValidTargets() == 0 && !radar.getTarget(0).d);
 }
 
+static void testEmptyIdle() {
+    HardwareSerial uart;
+    LD2451 cars;
+    cars.begin(uart, false);
+    const Bytes approaching = {0xF4,0xF3,0xF2,0xF1,7,0,1,1,138,40,1,30,21,
+                               0xF8,0xF7,0xF6,0xF5};
+    uart.rx = approaching;
+    assert(cars.update() && cars.getNrValidTargets() == 1 && cars.hasApproachAlarm());
+
+    const auto assertUnchanged = [&]() {
+        assert(cars.getNrValidTargets() == 1 && cars.getReportedTargetCount() == 1 &&
+               cars.hasApproachAlarm() && cars.getTarget(0).isValid());
+    };
+    assert(!cars.update());
+    assertUnchanged();
+    // An empty payload is valid only with a complete matching footer.
+    uart.rx = {0xF4,0xF3,0xF2,0xF1,0,0,0xF8,0xF7,0xF6,0x00};
+    assert(!cars.update());
+    assertUnchanged();
+    uart.rx = {0xF4,0xF3,0xF2,0xF1,1,0,0,0xF8,0xF7,0xF6,0xF5};
+    assert(!cars.update());
+    assertUnchanged();
+    uart.rx = {0xF4,0xF3,0xF2,0xF1,0,0,0xF8,0xF7,0xF6,0xF5};
+    assert(cars.update() && cars.getNrValidTargets() == 0 &&
+           cars.getReportedTargetCount() == 0 && !cars.hasApproachAlarm() &&
+           !cars.getTarget(0).isValid());
+    uart.rx = approaching;
+    assert(cars.update() && cars.getNrValidTargets() == 1 && cars.hasApproachAlarm());
+}
+
 int main() {
+    testEmptyIdle();
 #ifndef DEBUG_DISABLE_ALL
     Debug::trace("hidden %d", 42);
     Debug::println(Debug::DEBUG, false, "hidden");
