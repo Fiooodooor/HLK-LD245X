@@ -1,6 +1,6 @@
 {
   "name": "HLK-LD245X",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Arduino UART drivers for Hi-Link LD2450 target tracking, LD2451 vehicle speed and direction, and experimental LD2420 presence and gate energy reports.",
   "keywords": [
     "radar",

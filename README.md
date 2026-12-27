@@ -44,7 +44,7 @@ Slot 0 | x=-3000 mm y=4000 mm | range=5000 mm | -37 deg | -125 cm/s
 
 ### Add the library to an existing project
 
-Add `fiooodooor/HLK-LD245X@^1.0.0` to your environment's `lib_deps`. Here is a complete configuration for a classic ESP32 Dev Module.
+Add `fiooodooor/HLK-LD245X@^1.0.2` to your environment's `lib_deps`. Here is a complete configuration for a classic ESP32 Dev Module.
 
 ```ini
 [env:esp32dev]
@@ -52,10 +52,10 @@ platform = espressif32@6.12.0
 board = esp32dev
 framework = arduino
 monitor_speed = 115200
-lib_deps = fiooodooor/HLK-LD245X@^1.0.0
+lib_deps = fiooodooor/HLK-LD245X@^1.0.2
 ```
 
-Include `<Arduino.h>` and `<HLK-LD245X.h>` in `src/main.cpp`. Use `@1.0.1` for an exact version pin. To install from Git, use `https://github.com/Fiooodooor/HLK-LD245X.git#1.0.1` as the dependency.
+Include `<Arduino.h>` and `<HLK-LD245X.h>` in `src/main.cpp`. Use `@1.0.2` for an exact version pin. To install from Git, use `https://github.com/Fiooodooor/HLK-LD245X.git#1.0.2` as the dependency.
 
 ## Installation
 
@@ -65,10 +65,10 @@ Search for **HLK-LD245X** by Miłosz Linkiewicz in Arduino Library Manager, or i
 
 ```sh
 arduino-cli lib update-index
-arduino-cli lib install "HLK-LD245X@1.0.1"
+arduino-cli lib install "HLK-LD245X@1.0.2"
 ```
 
-For manual installation, download `HLK-LD245X-1.0.1.zip` from the [release](https://github.com/Fiooodooor/HLK-LD245X/releases/tag/1.0.1) and select **Sketch → Include Library → Add .ZIP Library**. The Arduino drivers have no external library dependencies.
+For manual installation, download `HLK-LD245X-1.0.2.zip` from the [release](https://github.com/Fiooodooor/HLK-LD245X/releases/tag/1.0.2) and select **Sketch → Include Library → Add .ZIP Library**. The Arduino drivers have no external library dependencies.
 
 ## Hardware compatibility
 

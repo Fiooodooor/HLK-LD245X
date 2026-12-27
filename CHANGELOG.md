@@ -1,3 +1,10 @@
+# HLK-LD245X 1.0.2
+
+- Fix LD2451 idle reports with a valid zero-byte payload: clear the reported vehicle count, approach alarm and cached targets after validating the complete frame footer ([#31](https://github.com/Fiooodooor/HLK-LD245X/pull/31)).
+- Preserve the last accepted report on silence, a malformed footer or invalid payload length. Explicit zero-count reports remain supported, and the next valid vehicle report updates the state normally.
+- Add a synthetic UART regression covering buffered and direct-stream reception. No driver API changes; physical sensor validation is still required. The standalone Python viewer's direct UART decoder is not changed by this release.
+- Update Arduino and PlatformIO package metadata, installation commands and standalone PlatformIO projects to 1.0.2.
+
 # HLK-LD245X 1.0.1
 
 - Open a standalone PlatformIO project for [LD2450 tracking](https://github.com/Fiooodooor/HLK-LD245X/tree/1.0.1/extras/platformio/LD2450), [LD2451 vehicles](https://github.com/Fiooodooor/HLK-LD245X/tree/1.0.1/extras/platformio/LD2451) or [LD2420 presence](https://github.com/Fiooodooor/HLK-LD245X/tree/1.0.1/extras/platformio/LD2420). Each project includes ESP32 wiring, sample output and a buildable configuration.
