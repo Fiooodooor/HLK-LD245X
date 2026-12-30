@@ -105,6 +105,10 @@ class Decoder:
                 if resolution:
                     targets.append(position(slot, signed(x), signed(y), signed(speed)))
         elif self.model == "LD2451":
+            if not data:
+                # Some LD2451 units report idle with a zero-length payload.
+                self._replace([], now)
+                return
             if data[0] * 5 + 2 != len(data) or data[1] > 1:
                 return
             targets = []
@@ -155,6 +159,8 @@ class Decoder:
                 offset, size, footer = 6, int.from_bytes(buf[4:6], "little"), END
                 if self.model == "LD2420":
                     valid = size == 35
+                elif self.model == "LD2451" and size == 0:
+                    valid = True
                 else:
                     valid = 2 <= size <= 512 and (size - 2) % 5 == 0
                     if valid and len(buf) > 6:

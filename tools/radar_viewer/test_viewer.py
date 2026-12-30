@@ -16,6 +16,7 @@ TRACK = bytes.fromhex("AA FF 03 00 0E 03 B1 86 10 00 40 01") + bytes(16) + b"\x5
 CARS = bytes.fromhex(
     "F4 F3 F2 F1 0C 00 02 01 8A 28 00 3C 15 76 1E 01 3C 0F F8 F7 F6 F5"
 )
+IDLE = bytes.fromhex("F4 F3 F2 F1 00 00 F8 F7 F6 F5")
 ENERGY = (
     bytes.fromhex("F4 F3 F2 F1 23 00 01 2C 01")
     + bytes(32)
@@ -83,6 +84,33 @@ class Reports(unittest.TestCase):
         self.assertEqual(d.last, 0)
         d.feed(CARS + CARS[:4] + b"\x02\0\0\0" + CARS[-4:], 1)
         self.assertFalse(d.targets(1))
+
+    def test_vehicle_idle_at_every_split(self):
+        for cut in range(1, len(IDLE)):
+            with self.subTest(cut=cut):
+                d = Decoder("LD2451", "Radar UART")
+                d.feed(CARS, 0)
+                d.feed(IDLE[:cut], 0.5)
+                self.assertEqual(len(d.targets(0.5)), 2)
+                self.assertEqual(d.last, 0)
+                d.feed(IDLE[cut:], 1)
+                self.assertEqual(d.targets(1), [])
+                self.assertEqual(d.last, 1)
+                self.assertFalse(d.buffer)
+
+    def test_vehicle_idle_resync(self):
+        d = Decoder("LD2451", "Radar UART")
+        d.feed(CARS, 0)
+        targets = [Target(0, 40, 10, 60), Target(1, 30, -10, -60)]
+        d.feed(IDLE[:-1] + b"\0", 0.5)
+        self.assertEqual(d.targets(0.5), targets)
+        self.assertEqual(d.last, 0)
+        d.feed(IDLE, 1)
+        self.assertEqual(d.targets(1), [])
+        self.assertEqual(d.last, 1)
+        d.feed(CARS, 1.5)
+        self.assertEqual(d.targets(1.5), targets)
+        self.assertEqual(d.last, 1.5)
 
     def test_presence(self):
         d = Decoder("LD2420", "Radar UART")
