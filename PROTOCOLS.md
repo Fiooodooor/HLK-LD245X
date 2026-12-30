@@ -25,6 +25,12 @@ Baud changes take effect after restart. A4 and A5 are only specified for LD2450.
 
 LD2450 reports three slots. Positions and resolution are in mm and speed is in cm/s. Live reports use bit 15 for positive magnitude. Zones use signed two's complement in mm, with indexes 0 through 2. For A4 and A5 the driver follows the example bytes, including `01 00` to enable Bluetooth and a six-byte MAC.
 
+### LD2451 Bluetooth on firmware V1.13.25070114
+
+Use the [interactive Bluetooth sketch](examples/LD2451Bluetooth/LD2451Bluetooth.ino) with both UART lines connected. On the [tested LD2451](test/hardware/ld2451/README.md), call `beginConfigurationSession()`, then `setBluetoothEnabled(false)`, then **`rebootModule()` before closing the session**. Check each return value. A successful reboot ends the session. If the setter fails, close with `endConfigurationSession()` and check the radar before retrying. To restore Bluetooth, use `true` in the same sequence.
+
+An A4 acknowledgement alone left BLE active on this unit. Sending A3 after FE produced no valid reboot acknowledgement. If you already closed the session, open a fresh one before sending A3. Verify with a new BLE scan after boot.
+
 ### LD2451 example
 
 With an initialized `LD2451 radar`, the following reads the current settings without changing them.

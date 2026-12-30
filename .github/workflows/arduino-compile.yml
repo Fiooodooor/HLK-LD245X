@@ -63,6 +63,12 @@ jobs:
           EXAMPLE: ${{ matrix.example }}
         run: arduino-cli compile --fqbn "$BOARD" --warnings more --library "$GITHUB_WORKSPACE" "examples/$EXAMPLE"
 
+      - name: Compile the interactive LD2451 Bluetooth example
+        if: matrix.example == 'LD2451' && matrix.board.platform != 'esp8266:esp8266'
+        env:
+          BOARD: ${{ matrix.board.fqbn }}
+        run: arduino-cli compile --fqbn "$BOARD" --warnings more --library "$GITHUB_WORKSPACE" examples/LD2451Bluetooth
+
   build-summary:
     runs-on: ubuntu-latest
     needs: compile-examples
