@@ -12,10 +12,11 @@ cmake --build build --config Debug --parallel 2
 ctest --test-dir build -C Debug --output-on-failure --no-tests=error
 ```
 
-Warnings fail the build. Tests keep assertions active in optimized builds. The ten CTest cases cover the following behavior.
+Warnings fail the build. Tests keep assertions active in optimized builds. The twelve default CTest cases cover the following behavior.
 
 | Cases | What they check |
 | --- | --- |
+| `bluetooth_0`, `bluetooth_1` | LD2451Bluetooth sketch command order, idle console, negative ACKs and timeouts on both UART paths |
 | `circular_buffer` | Wrapping, searches, partial operations and statistics |
 | `zones` | All 65,536 signed words, exact C1/C2 bytes, cached settings, zone JSON and live tracking |
 | `debug_output`, `debug_avr` | Redirection across driver files and the AVR formatting path |
@@ -24,6 +25,18 @@ Warnings fail the build. Tests keep assertions active in optimized builds. The t
 | `driver_ring_0`, `driver_ring_1` | Direct UART reads and a 128-byte ring, including a response larger than the ring |
 
 The driver suite also checks 512 frame offsets, interleaved reports and acknowledgements, LD2451 detection and sensitivity commands, multi-buffer vehicle reports, valid empty LD2451 idle reports and malformed-frame state preservation in both UART paths, LD2420 gate energies and diagnostic maps, and command batching after a simulated two-step OPEN. See the [protocol guide](../PROTOCOLS.md) for the wire conventions.
+
+## LD2451 command ranges
+
+See the [physical bench results](hardware/ld2451/README.md) for the recorded device tests. Run the optional full sweep on a simulated UART in an optimized build.
+
+```sh
+cmake -S test -B build/ranges -DCMAKE_BUILD_TYPE=Release -DLD2451_EXHAUSTIVE=ON
+cmake --build build/ranges --config Release --target ranges_0 ranges_1 --parallel 2
+ctest --test-dir build/ranges -C Release -R '^ranges_' --output-on-failure --no-tests=error
+```
+
+Each UART path checks all 22,860,288 valid detection combinations, 398 invalid single fields, 65,536 sensitivity pairs, both reserved bytes, all 256 baud indexes and five reply failures for each of 12 commands.
 
 ## Sanitizers and lint
 

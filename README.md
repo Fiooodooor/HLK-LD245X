@@ -83,7 +83,7 @@ Use a free hardware UART. For configuration commands, connect sensor RX to the b
 ### Radar baud rates and units
 
 - **LD2450** uses 256000 baud by default. Position and distance are in mm, velocity in cm/s.
-- **LD2451** uses 115200 baud. Distance is in m and speed in km/h. The driver caches five vehicles. Use `onTarget()` to process every reported vehicle.
+- **LD2451** uses 115200 baud. Distance is in m and speed in km/h. The driver caches five vehicles. Use `onTarget()` to process every reported vehicle. To change Bluetooth on firmware V1.13.25070114, see the [interactive Arduino example](https://github.com/Fiooodooor/HLK-LD245X/blob/main/examples/LD2451Bluetooth/LD2451Bluetooth.ino) and [bench results](https://github.com/Fiooodooor/HLK-LD245X/tree/main/test/hardware/ld2451).
 - **LD2420** uses 115200 baud in these examples. Some firmware needs 256000. Range is in cm. Status mode can report presence before a range is available.
 
 See the [UART protocol guide](https://github.com/Fiooodooor/HLK-LD245X/blob/main/PROTOCOLS.md) for commands, zone coordinates, direction conventions and firmware differences.

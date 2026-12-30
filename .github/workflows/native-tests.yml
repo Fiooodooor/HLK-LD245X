@@ -41,3 +41,9 @@ jobs:
         run: cmake --build build --config Debug --parallel 2
       - name: Run all variants
         run: ctest --test-dir build -C Debug --output-on-failure --no-tests=error
+      - name: Exercise all LD2451 settings on both simulated UART paths
+        if: matrix.name == 'GCC'
+        run: |
+          cmake -S test -B build/ranges -DCMAKE_BUILD_TYPE=Release -DLD2451_EXHAUSTIVE=ON
+          cmake --build build/ranges --target ranges_0 ranges_1 --parallel 2
+          ctest --test-dir build/ranges -R '^ranges_' --output-on-failure --no-tests=error
