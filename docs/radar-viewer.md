@@ -81,8 +81,8 @@ python3 -m venv .venv
 
 1. Upload the [Arduino example for your model](arduino/setup.md#installation).
    For LD2450 and LD2451, use the bundled Arduino sketches for the expected
-   [console format](arduino/reading.md#serial-monitor-output). The PlatformIO
-   examples print different summaries.
+   [console format](arduino/reading.md#serial-monitor-output). The LD2450 and LD2451 PlatformIO
+   projects print different summaries.
 2. Select your **Sensor**, choose **Arduino** as the input and select the board's
    **Port**. On ESP8266, use the [separate UART1 log receiver](arduino/setup.md#wiring).
 3. Click **Connect**. Opening the port may reset the board. Allow the sketch to
@@ -112,11 +112,24 @@ Replace the port names with your own.
 .venv/bin/python tools/radar_viewer/viewer.py --model LD2420 --direct --port /dev/ttyUSB1 --baud 256000
 ```
 
+### Check the input format
+
+If the port opens but the display stays empty, inspect a line in a serial
+monitor. Close the monitor again before reconnecting the viewer.
+
+| What arrives on the port | What to select |
+| --- | --- |
+| `T:0:x=-3000:y=+4000:v=-125:d=5000:l=-37:valid=1` | Arduino and LD2450 for this example. LD2451 uses the same fields with different units. |
+| `Slot 0 …` or `Vehicles: …` | These are PlatformIO summaries. Upload the [Arduino sketch](arduino/setup.md#installation) to plot tracking or vehicle data. |
+| `Gates:` followed by 16 numbers | Arduino and LD2420. Open Studio to see the gate chart. |
+| A raw module connected to a USB-to-UART adapter | Radar UART and the matching sensor. Binary frames may look unreadable in a text monitor. |
+
 ### Reading the display
 
 Slot numbers can change across frames. The Arduino examples print valid slots
-separately, so entries expire after 1.6 seconds without a reading. A complete raw
-report replaces the displayed slots immediately. For example, a valid empty
+separately. The viewer hides each slot after 1.6 seconds without a fresh reading,
+even if the connection stays open. A complete raw tracking or vehicle report
+replaces all slots immediately. For example, a valid empty
 LD2451 report clears vehicles. Silence can also indicate a disconnected cable.
 Check the connection status before interpreting an empty scene.
 
@@ -141,8 +154,8 @@ Check them before sharing a profile.
 [application parameter map](../PROTOCOLS.md#ld2420) before changing a module.
 
 1. Open **Settings** and click **Read sensor**. This replaces the 35 radar
-   parameters in the editor. Save the original readout to XML first if you plan
-   to edit it.
+   parameters in the editor. Save that readout to a separate XML file
+   before editing or importing another profile.
 2. Edit the values or open a saved profile. The table shows each gate's nominal
    offset in 0.70 m steps, trigger and hold thresholds and available energy.
 3. Select **Write changes** and review the confirmation. Studio checks the

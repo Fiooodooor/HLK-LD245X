@@ -26,10 +26,15 @@ is for [deliberate Bluetooth changes](../configuration.md#ld2451-bench-results).
 ## Wiring
 
 Disconnect power before wiring. Check the module's supply and UART logic levels
-against your board. Connect ground to ground. Connect **radar TX to board RX**
-and **radar RX to board TX** for the bundled examples. The table gives the
-board pins used by the sketches. For receive-only code you can leave radar RX
-disconnected.
+against your board. The diagram shows the UART signals and shared ground.
+Follow the module's documentation for its power supply.
+
+![Radar TX to board RX for reports, board TX to radar RX for commands, and a shared ground](../assets/uart-wiring.svg)
+
+Use both signal wires for the bundled Arduino sketches. For the
+[read-only sketch](reading.md#read-only-ld2450-sketch) and the
+[PlatformIO examples](../platformio.md), you can omit the command wire.
+The table lists the pins on the **board**.
 
 | Board | Radar TX → board RX | Radar RX ← board TX | Log output |
 | --- | --- | --- | --- |

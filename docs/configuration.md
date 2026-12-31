@@ -70,7 +70,7 @@ field failure rate or measure vehicle detection accuracy.
 On that unit, A4 acknowledged a request to disable Bluetooth even when the
 radar continued advertising. Both OPEN parameters tested showed this behavior
 when followed by A4 and FE. The [interactive sketch](../examples/LD2451Bluetooth/LD2451Bluetooth.ino)
-uses the following order for a deliberate, persistent change.
+uses the following order to switch Bluetooth on or off.
 
 ```mermaid
 flowchart TD
@@ -84,26 +84,27 @@ flowchart TD
 ```
 
 A successful reboot ends the session. Sending FE first prevented a valid A3
-reply in the bench controls. A4 on LD2451 depends on firmware. The scan only
-establishes what the scanner observed during that window.
+reply in the bench controls. A4 on LD2451 depends on firmware. The test verified
+advertising after a software restart. Persistence across a physical power cycle
+was not tested.
 
 ## LD2420 Studio
 
 LD2420 uses its own commands. The C++ driver sends OPEN twice with a drain
 between replies. The [Python studio](radar-viewer.md#inspect-a-profile-or-read-the-radar)
-has a separate implementation and checks firmware compatibility before writing.
+has a separate implementation. Use **Read sensor** over a direct UART connection
+and save the original settings to XML. Before writing, Studio compares the
+firmware and settings on the device with that snapshot.
 
 ```mermaid
 flowchart TD
-    R["Read sensor over direct UART"] --> S["Save original values to XML"]
-    S --> E["Edit thresholds or import a profile"]
-    E --> W{"Confirm write?"}
+    E["Edit or import settings"] --> W{"Confirm write?"}
     W -->|No| L["Keep edits local"]
-    W -->|Yes| P["Compare with sensor"]
-    P --> D["Send changed parameters"]
-    D --> V{"Readback matches?"}
-    V -->|Yes| A["Verified settings"]
-    V -->|No or interrupted| F["Re-read before retry"]
+    W -->|Yes| P{"Snapshot current?"}
+    P -->|No| F["Read again before retry"]
+    P -->|Yes| D["Write changes and read back"]
+    D -->|Match| A["Verified settings"]
+    D -->|Mismatch or interruption| F
 ```
 
 Opening an XML file only changes the editor. A batch write can partially

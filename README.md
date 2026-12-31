@@ -22,7 +22,7 @@ Read Hi-Link radar reports over UART with Arduino or PlatformIO. Track people wi
 
 PlatformIO manages the board toolchain, Arduino framework and library dependencies. Install [PlatformIO IDE for VS Code](https://platformio.org/install/ide?install=vscode) or [PlatformIO Core](https://platformio.org/install/cli).
 
-Open the directory containing `platformio.ini`. For an existing Arduino project, add this line to the board environment in that file.
+Open the example folder containing `platformio.ini`. For an existing PlatformIO project using the Arduino framework, add the library to the board environment. If you already have a `lib_deps` list, append the package to it.
 
 ```ini
 lib_deps = fiooodooor/HLK-LD245X@^1.0.2
@@ -34,9 +34,9 @@ See the [PlatformIO guide](https://github.com/Fiooodooor/HLK-LD245X/blob/main/do
 
 Use a hardware UART for the radar and a separate port for logs. The standard LD2450 sketch requests multi-target mode at startup. To keep your current mode, use the [read-only example below](#read-only-arduino-example).
 
-1. With power off, check the module's supply and UART logic levels. Connect ground to ground, radar TX to board RX and radar RX to board TX.
-2. Check the [pin assignments](https://github.com/Fiooodooor/HLK-LD245X/blob/main/docs/arduino/setup.md#wiring) for your board. On a Mega 2560, use RX1 (19) and TX1 (18). On a classic ESP32 Dev Module, use GPIO16/17 for LD2450 and LD2420 or GPIO26/27 for LD2451.
-3. Upload the matching sketch and open **Serial Monitor at 115200 baud**. The radar UART has its own speed.
+1. With power off, check the module's supply, UART logic levels and [pin assignments](https://github.com/Fiooodooor/HLK-LD245X/blob/main/docs/arduino/setup.md#wiring) for your board. On a classic ESP32 Dev Module the examples use GPIO16/17 (RX/TX) for LD2450 and LD2420 or GPIO26/27 for LD2451.
+2. Connect **radar TX → board RX**, **radar RX ← board TX** and **GND ↔ GND**. The second wire lets the sketch send configuration commands.
+3. Upload the matching sketch and open **Serial Monitor at 115200 baud**. The radar UART uses the model's baud rate below.
 
 ### Radar baud rates and units
 
@@ -48,7 +48,7 @@ For other boards, Arduino CLI and manual installs, see [Arduino setup](https://g
 
 ## Read-only Arduino example
 
-This sketch reads an LD2450 on an Arduino Mega 2560. It sends no commands, so you can leave radar RX disconnected.
+On an Arduino Mega 2560, connect LD2450 TX to RX1 (19) and share ground. Leave radar RX disconnected. Upload this sketch and move in front of the radar. Each valid target produces one line in Serial Monitor.
 
 ```cpp
 #include <Arduino.h>
@@ -78,11 +78,11 @@ For example, a target 3 m to the left and 4 m ahead might produce this line.
 T:0:x=-3000:y=+4000:v=-125:d=5000:l=-37:valid=1
 ```
 
-Here `d` is the 5 m range in millimetres and `l` is the bearing in degrees. A successful `update()` can report zero targets. A timeout leaves the previous report available. Check `isValid()` on each slot because valid slots can have gaps.
+Here `d=5000` means 5 m away, `l=-37` means 37° left of centre and `v=-125` is radial speed in cm/s. A successful `update()` can report zero targets. Check `isValid()` on each slot because valid slots can have gaps.
 
 ## Documentation
 
-- [Arduino output and JSON](https://github.com/Fiooodooor/HLK-LD245X/blob/main/docs/arduino/reading.md) and [troubleshooting](https://github.com/Fiooodooor/HLK-LD245X/blob/main/docs/arduino/debugging.md)
+- [Arduino output and JSON](https://github.com/Fiooodooor/HLK-LD245X/blob/main/docs/arduino/reading.md) and [empty reports vs. timeouts](https://github.com/Fiooodooor/HLK-LD245X/blob/main/docs/arduino/debugging.md#check-for-fresh-reports)
 - [Report diagrams and charts](https://github.com/Fiooodooor/HLK-LD245X/blob/main/docs/reports.md), [configuration sessions](https://github.com/Fiooodooor/HLK-LD245X/blob/main/docs/configuration.md) and [UART commands](https://github.com/Fiooodooor/HLK-LD245X/blob/main/PROTOCOLS.md)
 - [Python Radar Viewer](https://github.com/Fiooodooor/HLK-LD245X/blob/main/docs/radar-viewer.md) for Windows and Linux, including live plots, LD2420 settings, noise scans and CSV replay
 - [Raspberry Pi](https://github.com/Fiooodooor/HLK-LD245X/blob/main/docs/raspberry-pi.md) for a headless Linux reader or Pico sketches
@@ -95,7 +95,7 @@ Here `d` is the 5 m range in millimetres and `l` is the bearing in degrees. A su
 
 ## Contributing
 
-See the [build and test guide](https://github.com/Fiooodooor/HLK-LD245X/blob/main/test/README.md). For decoder changes, include a sample report and a regression test. Follow the [security policy](https://github.com/Fiooodooor/HLK-LD245X/blob/main/SECURITY.md) for private vulnerability reports.
+See the [build and test guide](https://github.com/Fiooodooor/HLK-LD245X/blob/main/test/README.md). For decoder changes, include a sample report or a regression test. Follow the [security policy](https://github.com/Fiooodooor/HLK-LD245X/blob/main/SECURITY.md) for private vulnerability reports.
 
 ## License
 

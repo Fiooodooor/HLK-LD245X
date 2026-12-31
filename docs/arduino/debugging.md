@@ -10,6 +10,41 @@
 | Port busy | Close other serial tools before opening the viewer, uploading or starting Serial Monitor. |
 | Old targets after a disconnect | Track the time of the last successful `update()`. A timeout leaves the previous report available. |
 
+## Check for fresh reports
+
+A quiet console can mean an empty scene or a missing report. Temporarily replace
+`loop()` in the [read-only Mega sketch](reading.md#read-only-ld2450-sketch)
+with the code below. Keep the existing `radar` object and `setup()`.
+
+```cpp
+void loop() {
+  static unsigned long lastPrint = 0;
+  static bool received = false;
+  if (radar.update()) received = true;
+
+  const unsigned long now = millis();
+  if (now - lastPrint < 1000) return;
+  lastPrint = now;
+
+  if (received) {
+    Serial.print("Valid targets in latest report: ");
+    Serial.println(radar.getNrValidTargets());
+  } else {
+    Serial.println("No complete report received");
+  }
+  received = false;
+}
+```
+
+- **Valid targets in latest report: 0** means the driver accepted a report
+  with no valid slots. Move in front of the radar and check any active zones.
+- **No complete report received** means no update succeeded during this
+  interval. Check the baud rate, signal direction and ground. A failed read
+  leaves the previous report in memory, so the count alone cannot show freshness.
+
+The sketch prints at most once per second. A blocking read can extend the
+interval. Restore the original loop before plotting targets in the viewer.
+
 ## Redirect debug output
 
 Library logs go to `Serial`. To redirect them, initialize another Arduino `Print` destination before starting the radar. For example, on a Mega with the radar on `Serial1`, use `Serial2` for logs.

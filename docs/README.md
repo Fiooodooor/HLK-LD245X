@@ -41,12 +41,12 @@ The branches are alternatives. Close other serial tools before opening the same
 port. For configuration, also connect the host TX to radar RX and share ground.
 The headless Pi reader only receives data.
 
-- **Arduino input** parses the [Arduino sketches](../examples)' console lines.
-  The [PlatformIO projects](../extras/platformio) print human-readable summaries.
-  Use the Arduino sketches for the viewer's text format.
+- **Arduino input** reads console lines from the [Arduino sketches](../examples).
+  The LD2450 and LD2451 [PlatformIO projects](../extras/platformio) print
+  different summaries. Choose the Arduino examples for plotting those models.
 - **Radar UART** decodes the wire format in [Python](../tools/radar_viewer/radar.py).
-  Select the model and its actual baud rate. A complete raw report replaces the
-  previous display. Arduino slot lines arrive separately and expire after 1.6 s.
+  Choose the model and its actual baud rate. See the [viewer guide](radar-viewer.md#reading-the-display)
+  for when slots expire or clear.
 - **Demo** generates samples locally. From the repository root, run
   `python tools/radar_viewer/viewer.py --demo` with Python 3.10+ and Tk.
   For LD2420 thresholds and replay, replace `--demo` with `--studio`.
