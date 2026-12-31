@@ -20,7 +20,7 @@ a slot as valid when its resolution is greater than zero.
 
 ![LD2450 example with the target three metres left and four metres forward, five metres from the radar](assets/ld2450-position.svg)
 
-The [quick start](../README.md#run-a-project-on-esp32) uses X = −3000 mm,
+The [PlatformIO example](platformio.md#run-a-project-on-esp32) uses X = −3000 mm,
 Y = 4000 mm and speed = −125 cm/s. The plot converts position to metres.
 The range is `sqrt(3² + 4²) = 5 m`. Forward is +Y, so the default calculation
 uses `atan2(x, y)` and rounds the bearing to −37°. The viewer shows −1.25 m/s.

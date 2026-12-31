@@ -1,19 +1,24 @@
-# HLK-LD245X visual guide
+# HLK-LD245X documentation
 
-Choose the path that matches the bytes on your serial port. A radar sends its own
-protocol. An Arduino running one of the bundled sketches translates those bytes
-into text. The same USB connector can carry either format.
+Start with the [Arduino quick start](../README.md#quick-start) or jump straight to a task.
 
 | I want to… | Start here |
 | --- | --- |
-| Connect an ESP32 or Arduino | [Wiring and quick start](../README.md#quick-start) |
+| Install the Arduino library and connect a board | [Setup and wiring](arduino/setup.md) |
+| Write an Arduino sketch and read its output | [Reading targets](arduino/reading.md) |
+| Check a quiet serial port or reduce RAM use | [Troubleshooting and tuning](arduino/debugging.md) |
+| Build an ESP32 project with PlatformIO | [PlatformIO projects](platformio.md) |
 | Plot targets without hardware | [Viewer demo](../tools/radar_viewer/README.md#try-it-without-hardware) |
 | Read range, speed or gate energy | [Reports and charts](reports.md) |
 | Query a radar or check a command reply | [Configuration sessions](configuration.md) |
 | Find a command or verify its units | [UART reference](../PROTOCOLS.md) |
-| Send JSON from a Linux host | [Raspberry Pi reader](../tools/raspberry_pi/README.md) |
+| Choose between a Raspberry Pi and Pico | [Raspberry Pi](raspberry-pi.md) |
 
 ## Pick one input
+
+A radar sends its own protocol. A microcontroller running one of the bundled
+Arduino sketches translates those bytes into text. Select the input matching
+the bytes arriving at your serial port.
 
 ```mermaid
 flowchart TD
@@ -90,3 +95,11 @@ GitHub renders the Mermaid blocks in these pages. The SVG charts work offline.
 To rebuild them with Python 3.10+ and the standard library, run
 `python docs/charts.py` from the repository root. See the [native test guide](../test/README.md)
 for the simulated UART tests.
+
+## Project resources
+
+See the [build and test guide](../test/README.md) before submitting a pull request.
+Include a sample report or a test for decoder changes. Follow the
+[security policy](../SECURITY.md) for private vulnerability reports.
+
+[Release notes](../CHANGELOG.md) · [BSD 3-Clause license](../LICENSE) · [Project author](https://github.com/Fiooodooor)

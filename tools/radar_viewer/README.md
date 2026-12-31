@@ -45,7 +45,7 @@ Run `python tools/radar_viewer/viewer.py --studio` to open the studio in demo mo
 
 1. Upload the matching [Arduino sketch](../../examples) and close Serial Monitor and any other program using that port.
 2. Install pySerial with one of the command sequences below. Start the viewer.
-3. Choose the **Sensor**, set **Input** to **Arduino**, then select the board's **Port** and click **Connect**. The port list refreshes when opened. You can also type a device path. The sketches print at 115200 baud. On ESP8266, use the separate UART1 log output from [the wiring guide](../../README.md#hardware-compatibility).
+3. Choose the **Sensor**, set **Input** to **Arduino**, then select the board's **Port** and click **Connect**. The port list refreshes when opened. You can also type a device path. The sketches print at 115200 baud. On ESP8266, use the separate UART1 log output from [the wiring guide](../../docs/arduino/setup.md#wiring).
 4. **Disconnect** releases the port. Changing the sensor or input also disconnects. Changing the plot range keeps the stream open.
 
 ### Windows (PowerShell)
