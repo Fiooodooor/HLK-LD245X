@@ -45,7 +45,7 @@ LD2451. An A0 reply must include the full 12-byte payload.
 With an initialized `LD2450` or `LD2451` object named `radar`, check the query
 and close independently so a failed query still gets a close attempt.
 
-```cpp
+```cpp fragment=LD2450,LD2451
 if (radar.beginConfigurationSession()) {
     const bool queried = radar.queryFirmwareVersion();
     const bool closed = radar.endConfigurationSession();

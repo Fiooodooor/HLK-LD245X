@@ -2,6 +2,50 @@
 
 Run the following commands from the repository root. Native tests use C++17 and the Arduino stubs in `test/stubs`. Board builds use the real Arduino cores. Neither step requires an attached sensor.
 
+## Documentation checks
+
+Run the [documentation workflow](../.github/workflows/documentation.yml) locally
+from the repository root on Linux. Use Git, Node.js 24 with npm, Python 3.10+,
+a C++17 compiler (`c++`), Arduino CLI 1.3.1 and Google Chrome or Chromium. No board or sensor is required.
+
+```sh
+npm ci --prefix test/docs --ignore-scripts --no-audit --no-fund
+arduino-cli core update-index
+arduino-cli core install arduino:avr@1.8.7
+export CHROME_PATH="$(command -v google-chrome || command -v chromium)"
+npm test --prefix test/docs
+```
+
+Set `CHROME_PATH` to the browser executable if it is elsewhere. After setup,
+repeat just the last command. Stage new files with `git add` first. The tests
+read working copies of Git-tracked files, including uncommitted edits.
+
+- Markdown links, images and HTML references are checked against the checkout.
+  The same applies to this project's GitHub `blob/main`, `tree/main` and raw
+  URLs. Other refs and external sites are skipped. A directory fragment
+  targets its README. Duplicate headings use GitHub's numbered suffixes.
+- `python3 test/docs/check_charts.py` runs the generator twice in separate
+  temporary directories using the CSV and XML fixtures. It checks SVG syntax
+  and compares the bytes to the checked-in assets. After an intentional change,
+  run `python3 docs/charts.py`, review the diff and commit the updated charts.
+- Mermaid 11.12.2 renders every `mermaid` block in a headless browser offline.
+- Each `cpp`, `c++`, `cxx`, `ino` or `arduino` fence is a standalone Mega 2560
+  sketch by default. For statements only, use the fence info string
+  `cpp fragment=LD2450` or `cpp fragment=LD2450,LD2451`. The test supplies
+  the includes, a global `radar`, `setup()` and an empty `loop()`, and builds
+  each listed model separately against this checkout. It never uploads code.
+  The `cpp replace=loop` example replaces the final `loop()` in the reading
+  guide's sketch. The JSON variant replaces its print statement.
+- Native `RadarTarget` output is compared with the documented console lines and
+  JSON. The Python viewer decodes sample Arduino output for all three models.
+- Chromium checks the README and guides for broken local images and horizontal
+  page overflow at 345 and 880 pixels with local GitHub-style CSS. Remote badges
+  are excluded. This smoke test cannot judge visual quality.
+
+When intentionally removing or moving a diagram or sketch, review the
+per-file minimum counts in [the repository tests](docs/repository.test.mjs).
+Run just the parser tests with `node --test test/docs/markdown.test.mjs`.
+
 ## Native build
 
 Use CMake 3.20 or newer with GCC, Clang or Visual Studio.

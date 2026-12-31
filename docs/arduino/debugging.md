@@ -16,7 +16,7 @@ A quiet console can mean an empty scene or a missing report. Temporarily replace
 `loop()` in the [read-only Mega sketch](reading.md#read-only-ld2450-sketch)
 with the code below. Keep the existing `radar` object and `setup()`.
 
-```cpp
+```cpp replace=loop
 void loop() {
   static unsigned long lastPrint = 0;
   static bool received = false;
@@ -49,7 +49,7 @@ interval. Restore the original loop before plotting targets in the viewer.
 
 Library logs go to `Serial`. To redirect them, initialize another Arduino `Print` destination before starting the radar. For example, on a Mega with the radar on `Serial1`, use `Serial2` for logs.
 
-```cpp
+```cpp fragment=LD2450
 Serial2.begin(115200);
 esphome::ld245x::Debug::setOutput(Serial2);
 ```
@@ -68,7 +68,7 @@ Apply the same flags to the sketch and library sources. A sketch-only definition
 
 With the ring and statistics enabled, sample these counters on your driver instance.
 
-```cpp
+```cpp fragment=LD2450
 uint32_t bytesReceived = radar.getBytesReceived();
 uint32_t framesProcessed = radar.getFramesProcessed();
 uint32_t bufferOverruns = radar.getBufferOverruns();

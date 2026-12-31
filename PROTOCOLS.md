@@ -35,7 +35,7 @@ An A4 acknowledgement alone left BLE active on this unit. Sending A3 after FE pr
 
 With an initialized `LD2451 radar`, the following reads the current settings without changing them.
 
-```cpp
+```cpp fragment=LD2451
 LD2451::Detection detection{};
 LD2451::Sensitivity sensitivity{};
 if (radar.beginConfigurationSession()) {
