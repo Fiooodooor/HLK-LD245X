@@ -12,7 +12,7 @@ PlatformIO manages the board toolchain, Arduino framework and library dependenci
 
 Each directory includes wiring instructions, a sample report, `platformio.ini`
 and `src/main.cpp`. For plots from console text use the
-[Arduino sketches](arduino/setup.md) with the [Python viewer](../tools/radar_viewer/README.md).
+[Arduino sketches](arduino/setup.md) with the [Python viewer](radar-viewer.md).
 
 ## Run a project on ESP32
 

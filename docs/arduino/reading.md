@@ -63,4 +63,4 @@ trailing NUL in its returned length. For LD2450 zones, `getZoneFilter()` returns
 a JSON object with `ZoneFiltering`, `z0`, `z1` and `z2` keys.
 
 To plot the sketches' console output, close Serial Monitor and choose
-**Arduino** in the [Python viewer](../../tools/radar_viewer/README.md#live-connection).
+**Arduino** in the [Python viewer](../radar-viewer.md#arduino-connection).

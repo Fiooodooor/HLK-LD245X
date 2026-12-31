@@ -104,4 +104,4 @@ The curves show **settings** from the [bundled XML profile](../tools/radar_viewe
 At gate 6, the trigger threshold is 400 and the hold threshold is 200.
 The logarithmic scale keeps both near and far gates legible. The profile stores
 16 pairs even though only gates 0–12 are selected. For actual readings use
-[Live energy or Noise scan](../tools/radar_viewer/README.md#live-energy-scan-and-replay).
+[Live energy or Noise scan](radar-viewer.md#live-energy-scan-and-replay).

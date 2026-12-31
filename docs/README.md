@@ -1,3 +1,5 @@
+<img src="assets/hlk-ld245x.png" width="320" alt="HLK-LD245X">
+
 # HLK-LD245X documentation
 
 Start with the [Arduino quick start](../README.md#quick-start) or jump straight to a task.
@@ -8,7 +10,7 @@ Start with the [Arduino quick start](../README.md#quick-start) or jump straight 
 | Write an Arduino sketch and read its output | [Reading targets](arduino/reading.md) |
 | Check a quiet serial port or reduce RAM use | [Troubleshooting and tuning](arduino/debugging.md) |
 | Build an ESP32 project with PlatformIO | [PlatformIO projects](platformio.md) |
-| Plot targets without hardware | [Viewer demo](../tools/radar_viewer/README.md#try-it-without-hardware) |
+| Plot live or simulated data and inspect LD2420 settings | [Python Radar Viewer](radar-viewer.md) |
 | Read range, speed or gate energy | [Reports and charts](reports.md) |
 | Query a radar or check a command reply | [Configuration sessions](configuration.md) |
 | Find a command or verify its units | [UART reference](../PROTOCOLS.md) |

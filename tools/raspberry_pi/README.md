@@ -34,7 +34,7 @@ The optional last argument overrides the baud rate. Defaults are 256000 for
 LD2450 and 115200 for LD2451 and LD2420. If access is denied, check membership
 in the device's serial group. If no output appears, check the selected model,
 baud and output mode. The reader accepts direct sensor data. For logs from an
-Arduino or Pico sketch, use the [viewer](../radar_viewer/README.md) in Arduino mode.
+Arduino or Pico sketch, use the [viewer](../../docs/radar-viewer.md#arduino-connection) in Arduino mode.
 
 ## Read the output
 

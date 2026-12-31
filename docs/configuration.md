@@ -90,7 +90,7 @@ establishes what the scanner observed during that window.
 ## LD2420 Studio
 
 LD2420 uses its own commands. The C++ driver sends OPEN twice with a drain
-between replies. The [Python studio](../tools/radar_viewer/README.md#inspect-a-profile-or-read-the-radar)
+between replies. The [Python studio](radar-viewer.md#inspect-a-profile-or-read-the-radar)
 has a separate implementation and checks firmware compatibility before writing.
 
 ```mermaid
