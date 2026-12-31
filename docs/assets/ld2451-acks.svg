@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="558" viewBox="0 0 880 558" role="img" aria-labelledby="title" font-family="Arial, sans-serif">
+<title id="title">LD2451   /   UART command attempts</title>
+<rect width="880" height="558" rx="18" fill="#091829"/>
+<text x="32" y="45" text-anchor="start" fill="#f3f8ff" font-size="24">LD2451   /   UART command attempts</text>
+<text x="32" y="86" text-anchor="start" fill="#adc1d4" font-size="17">Cmd</text>
+<text x="105" y="86" text-anchor="start" fill="#21ebcb" font-size="17">Valid ACK</text>
+<text x="264" y="86" text-anchor="start" fill="#ffba56" font-size="17">No valid ACK</text>
+<text x="840" y="86" text-anchor="end" fill="#adc1d4" font-size="17">Valid / attempts</text>
+<text x="32" y="124" text-anchor="start" fill="#f3f8ff" font-size="17">02</text>
+<line x1="105" y1="118" x2="183" y2="118" stroke="#ffba56" stroke-width="15"/>
+<line x1="105" y1="118" x2="179" y2="118" stroke="#21ebcb" stroke-width="15"/>
+<text x="840" y="124" text-anchor="end" fill="#f3f8ff" font-size="18">18 / 19</text>
+<text x="32" y="157" text-anchor="start" fill="#f3f8ff" font-size="17">03</text>
+<line x1="105" y1="151" x2="414" y2="151" stroke="#ffba56" stroke-width="15"/>
+<line x1="105" y1="151" x2="401" y2="151" stroke="#21ebcb" stroke-width="15"/>
+<text x="840" y="157" text-anchor="end" fill="#f3f8ff" font-size="18">72 / 75</text>
+<text x="32" y="190" text-anchor="start" fill="#f3f8ff" font-size="17">12</text>
+<line x1="105" y1="184" x2="372" y2="184" stroke="#ffba56" stroke-width="15"/>
+<line x1="105" y1="184" x2="360" y2="184" stroke="#21ebcb" stroke-width="15"/>
+<text x="840" y="190" text-anchor="end" fill="#f3f8ff" font-size="18">62 / 65</text>
+<text x="32" y="223" text-anchor="start" fill="#f3f8ff" font-size="17">13</text>
+<line x1="105" y1="217" x2="611" y2="217" stroke="#ffba56" stroke-width="15"/>
+<line x1="105" y1="217" x2="603" y2="217" stroke="#21ebcb" stroke-width="15"/>
+<text x="840" y="223" text-anchor="end" fill="#f3f8ff" font-size="18">121 / 123</text>
+<text x="32" y="256" text-anchor="start" fill="#f3f8ff" font-size="17">A0</text>
+<line x1="105" y1="250" x2="356" y2="250" stroke="#ffba56" stroke-width="15"/>
+<line x1="105" y1="250" x2="339" y2="250" stroke="#21ebcb" stroke-width="15"/>
+<text x="840" y="256" text-anchor="end" fill="#f3f8ff" font-size="18">57 / 61</text>
+<text x="32" y="289" text-anchor="start" fill="#f3f8ff" font-size="17">A1</text>
+<line x1="105" y1="283" x2="138" y2="283" stroke="#ffba56" stroke-width="15"/>
+<line x1="105" y1="283" x2="138" y2="283" stroke="#21ebcb" stroke-width="15"/>
+<text x="840" y="289" text-anchor="end" fill="#f3f8ff" font-size="18">8 / 8</text>
+<text x="32" y="322" text-anchor="start" fill="#f3f8ff" font-size="17">A2</text>
+<line x1="105" y1="316" x2="109" y2="316" stroke="#ffba56" stroke-width="15"/>
+<line x1="105" y1="316" x2="109" y2="316" stroke="#21ebcb" stroke-width="15"/>
+<text x="840" y="322" text-anchor="end" fill="#f3f8ff" font-size="18">1 / 1</text>
+<text x="32" y="355" text-anchor="start" fill="#f3f8ff" font-size="17">A3</text>
+<line x1="105" y1="349" x2="200" y2="349" stroke="#ffba56" stroke-width="15"/>
+<line x1="105" y1="349" x2="179" y2="349" stroke="#21ebcb" stroke-width="15"/>
+<text x="840" y="355" text-anchor="end" fill="#f3f8ff" font-size="18">18 / 23</text>
+<text x="32" y="388" text-anchor="start" fill="#f3f8ff" font-size="17">A4</text>
+<line x1="105" y1="382" x2="171" y2="382" stroke="#ffba56" stroke-width="15"/>
+<line x1="105" y1="382" x2="171" y2="382" stroke="#21ebcb" stroke-width="15"/>
+<text x="840" y="388" text-anchor="end" fill="#f3f8ff" font-size="18">16 / 16</text>
+<text x="32" y="421" text-anchor="start" fill="#f3f8ff" font-size="17">A5</text>
+<line x1="105" y1="415" x2="175" y2="415" stroke="#ffba56" stroke-width="15"/>
+<line x1="105" y1="415" x2="175" y2="415" stroke="#21ebcb" stroke-width="15"/>
+<text x="840" y="421" text-anchor="end" fill="#f3f8ff" font-size="18">17 / 17</text>
+<text x="32" y="454" text-anchor="start" fill="#f3f8ff" font-size="17">FE</text>
+<line x1="105" y1="448" x2="393" y2="448" stroke="#ffba56" stroke-width="15"/>
+<line x1="105" y1="448" x2="389" y2="448" stroke="#21ebcb" stroke-width="15"/>
+<text x="840" y="454" text-anchor="end" fill="#f3f8ff" font-size="18">69 / 70</text>
+<text x="32" y="487" text-anchor="start" fill="#f3f8ff" font-size="17">FF</text>
+<line x1="105" y1="481" x2="488" y2="481" stroke="#ffba56" stroke-width="15"/>
+<line x1="105" y1="481" x2="467" y2="481" stroke="#21ebcb" stroke-width="15"/>
+<text x="840" y="487" text-anchor="end" fill="#f3f8ff" font-size="18">88 / 93</text>
+<text x="32" y="532" text-anchor="start" fill="#adc1d4" font-size="17">One unit   /   V1.13.25070114   /   Includes retries and negative tests</text>
+</svg>

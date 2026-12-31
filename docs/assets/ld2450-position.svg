@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="500" viewBox="0 0 880 500" role="img" aria-labelledby="title" font-family="Arial, sans-serif">
+<title id="title">LD2450   /   Tracking example</title>
+<rect width="880" height="500" rx="18" fill="#091829"/>
+<text x="32" y="45" text-anchor="start" fill="#f3f8ff" font-size="24">LD2450   /   Tracking example</text>
+<line x1="76" y1="86" x2="76" y2="416" stroke="#284059" stroke-width="1"/>
+<text x="76" y="444" text-anchor="middle" fill="#adc1d4" font-size="17">-4</text>
+<line x1="142" y1="86" x2="142" y2="416" stroke="#284059" stroke-width="1"/>
+<text x="142" y="444" text-anchor="middle" fill="#adc1d4" font-size="17">-3</text>
+<line x1="208" y1="86" x2="208" y2="416" stroke="#284059" stroke-width="1"/>
+<text x="208" y="444" text-anchor="middle" fill="#adc1d4" font-size="17">-2</text>
+<line x1="274" y1="86" x2="274" y2="416" stroke="#284059" stroke-width="1"/>
+<text x="274" y="444" text-anchor="middle" fill="#adc1d4" font-size="17">-1</text>
+<line x1="340" y1="86" x2="340" y2="416" stroke="#284059" stroke-width="1"/>
+<text x="340" y="444" text-anchor="middle" fill="#adc1d4" font-size="17">0</text>
+<line x1="406" y1="86" x2="406" y2="416" stroke="#284059" stroke-width="1"/>
+<text x="406" y="444" text-anchor="middle" fill="#adc1d4" font-size="17">1</text>
+<line x1="472" y1="86" x2="472" y2="416" stroke="#284059" stroke-width="1"/>
+<text x="472" y="444" text-anchor="middle" fill="#adc1d4" font-size="17">2</text>
+<line x1="538" y1="86" x2="538" y2="416" stroke="#284059" stroke-width="1"/>
+<text x="538" y="444" text-anchor="middle" fill="#adc1d4" font-size="17">3</text>
+<line x1="604" y1="86" x2="604" y2="416" stroke="#284059" stroke-width="1"/>
+<text x="604" y="444" text-anchor="middle" fill="#adc1d4" font-size="17">4</text>
+<line x1="76" y1="416" x2="604" y2="416" stroke="#284059" stroke-width="1"/>
+<text x="56" y="422" text-anchor="end" fill="#adc1d4" font-size="17">0</text>
+<line x1="76" y1="350" x2="604" y2="350" stroke="#284059" stroke-width="1"/>
+<text x="56" y="356" text-anchor="end" fill="#adc1d4" font-size="17">1</text>
+<line x1="76" y1="284" x2="604" y2="284" stroke="#284059" stroke-width="1"/>
+<text x="56" y="290" text-anchor="end" fill="#adc1d4" font-size="17">2</text>
+<line x1="76" y1="218" x2="604" y2="218" stroke="#284059" stroke-width="1"/>
+<text x="56" y="224" text-anchor="end" fill="#adc1d4" font-size="17">3</text>
+<line x1="76" y1="152" x2="604" y2="152" stroke="#284059" stroke-width="1"/>
+<text x="56" y="158" text-anchor="end" fill="#adc1d4" font-size="17">4</text>
+<line x1="76" y1="86" x2="604" y2="86" stroke="#284059" stroke-width="1"/>
+<text x="56" y="92" text-anchor="end" fill="#adc1d4" font-size="17">5</text>
+<text x="76" y="75" text-anchor="start" fill="#adc1d4" font-size="17">Forward (m)</text>
+<text x="340" y="479" text-anchor="middle" fill="#adc1d4" font-size="17">Lateral position (m)</text>
+<line x1="340" y1="416" x2="340" y2="86" stroke="#adc1d4" stroke-width="2"/>
+<path d="M340 416 V152 H142 Z" fill="#21ebcb" fill-opacity=".09"/>
+<path d="M142 416 V152 H340" stroke="#adc1d4" stroke-dasharray="6 6" fill="none"/>
+<line x1="340" y1="416" x2="142" y2="152" stroke="#21ebcb" stroke-width="4"/>
+<path d="M280 336 A100 100 0 0 1 340 316" fill="none" stroke="#ffba56" stroke-width="3"/>
+<circle cx="142" cy="152" r="9" fill="#21ebcb"/>
+<circle cx="340" cy="416" r="8" fill="#ffffff"/>
+<text x="161" y="133" text-anchor="start" fill="#21ebcb" font-size="19">Target</text>
+<text x="356" y="403" text-anchor="start" fill="#f3f8ff" font-size="19">Radar</text>
+<text x="282" y="300" text-anchor="start" fill="#ffba56" font-size="20">−37°</text>
+<text x="183" y="282" text-anchor="start" fill="#21ebcb" font-size="21">5 m</text>
+<line x1="634" y1="86" x2="634" y2="416" stroke="#284059" stroke-width="1"/>
+<text x="668" y="112" text-anchor="start" fill="#adc1d4" font-size="17">Position</text>
+<text x="668" y="146" text-anchor="start" fill="#f3f8ff" font-size="25">−3 m, +4 m</text>
+<text x="668" y="195" text-anchor="start" fill="#adc1d4" font-size="17">Range</text>
+<text x="668" y="229" text-anchor="start" fill="#f3f8ff" font-size="25">5.00 m</text>
+<text x="668" y="278" text-anchor="start" fill="#adc1d4" font-size="17">Bearing</text>
+<text x="668" y="312" text-anchor="start" fill="#f3f8ff" font-size="25">−37°</text>
+<text x="668" y="361" text-anchor="start" fill="#adc1d4" font-size="17">Radial speed</text>
+<text x="668" y="395" text-anchor="start" fill="#f3f8ff" font-size="25">−1.25 m/s</text>
+</svg>
