@@ -1,10 +1,12 @@
-# HLK-LD245X
+# <img src="https://raw.githubusercontent.com/Fiooodooor/HLK-LD245X/18414a7b4744f975ff9a6af3209f77d627684bba/docs/assets/hlk-ld245x.png" alt="HLK-LD245X" width="360">
 
 [![PlatformIO Registry](https://badges.registry.platformio.org/packages/fiooodooor/library/HLK-LD245X.svg)](https://registry.platformio.org/libraries/fiooodooor/HLK-LD245X)
 [![GitHub release](https://img.shields.io/github/v/release/Fiooodooor/HLK-LD245X)](https://github.com/Fiooodooor/HLK-LD245X/releases/latest)
 [![BSD 3-Clause](https://img.shields.io/badge/license-BSD%203--Clause-blue.svg)](https://github.com/Fiooodooor/HLK-LD245X/blob/main/LICENSE)
 
 Read Hi-Link radar reports over UART with Arduino or PlatformIO. Track people with **LD2450**, monitor passing vehicles with **LD2451**, or detect presence with **LD2420** (experimental).
+
+[Visual guide](https://github.com/Fiooodooor/HLK-LD245X/tree/main/docs) · [Decode radar reports](https://github.com/Fiooodooor/HLK-LD245X/blob/main/docs/reports.md) · [Configuration and ACKs](https://github.com/Fiooodooor/HLK-LD245X/blob/main/docs/configuration.md)
 
 ## Quick start
 
