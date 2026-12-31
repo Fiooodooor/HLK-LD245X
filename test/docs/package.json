@@ -1,0 +1,15 @@
+{
+  "name": "hlk-ld245x-docs-tests",
+  "private": true,
+  "scripts": {
+    "test": "node --test markdown.test.mjs repository.test.mjs"
+  },
+  "devDependencies": {
+    "github-markdown-css": "5.8.1",
+    "github-slugger": "2.0.0",
+    "marked": "17.0.1",
+    "mermaid": "11.12.2",
+    "parse5": "8.0.0",
+    "playwright-core": "1.57.0"
+  }
+}

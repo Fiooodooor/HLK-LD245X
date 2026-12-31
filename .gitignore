@@ -52,3 +52,6 @@
 __pycache__/
 .venv/
 .ruff_cache/
+
+# Documentation tests
+/test/docs/node_modules/

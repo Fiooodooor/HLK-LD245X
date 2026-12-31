@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="360" viewBox="0 0 880 360"
+     role="img" aria-labelledby="title description" font-family="Arial, sans-serif">
+  <title id="title">UART wiring for the Arduino radar sketches</title>
+  <desc id="description">Radar TX sends reports to board RX. Board TX sends commands to radar RX. Both share ground. Supply wiring is omitted.</desc>
+  <rect width="880" height="360" rx="18" fill="#091829"/>
+  <g fill="#102840" stroke="#375372" stroke-width="2">
+    <rect x="28" y="24" width="174" height="274" rx="12"/>
+    <rect x="678" y="24" width="174" height="274" rx="12"/>
+  </g>
+  <g fill="#f3f8ff" font-size="22" text-anchor="middle" font-weight="bold">
+    <text x="115" y="64">Radar</text>
+    <text x="765" y="64">Board</text>
+  </g>
+  <path d="M29 81H201 M679 81H851" stroke="#375372"/>
+  <g fill="#f3f8ff" font-size="22" font-family="monospace" text-anchor="middle">
+    <text x="115" y="135">TX</text><text x="765" y="135">RX</text>
+    <text x="115" y="203">RX</text><text x="765" y="203">TX</text>
+    <text x="115" y="271">GND</text><text x="765" y="271">GND</text>
+  </g>
+  <g fill="#21ebcb">
+    <path d="M202 127H663" stroke="#21ebcb" stroke-width="4"/>
+    <path d="M678 127L656 116V138Z"/>
+    <circle cx="202" cy="127" r="6"/>
+    <text x="440" y="110" text-anchor="middle" font-size="20">Reports and replies</text>
+  </g>
+  <g fill="#ffba56">
+    <path d="M218 195H678" stroke="#ffba56" stroke-width="4" stroke-dasharray="10 6"/>
+    <path d="M202 195L224 184V206Z"/>
+    <circle cx="678" cy="195" r="6"/>
+    <text x="440" y="178" text-anchor="middle" font-size="20">Commands and queries</text>
+  </g>
+  <g fill="#adc1d4" text-anchor="middle">
+    <path d="M202 263H678" stroke="#adc1d4" stroke-width="4"/>
+    <circle cx="202" cy="263" r="6"/><circle cx="678" cy="263" r="6"/>
+    <text x="440" y="246" font-size="20">Common ground</text>
+    <text x="440" y="333" font-size="18">Receive-only sketches can omit the dashed wire. Supply wiring is separate.</text>
+  </g>
+</svg>
