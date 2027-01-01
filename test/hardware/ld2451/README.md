@@ -51,3 +51,49 @@ Readback verifies storage. No controlled vehicle pass was available to measure p
 - In a [separate read-only run](followup.log), 25/25 A0 probes at 70 ms spacing and 24/25 at 200 ms spacing succeeded. The failed probe yielded no bytes to the driver and none in the next 250 ms. These samples do not establish the cause or an optimal interval.
 - The trace uses elapsed seconds and omits the MAC. Each UART row shows baud, outgoing command and parameters, result, ACK payload and elapsed milliseconds. BLE counts are scanner callbacks. The original host log also includes idle reports, retries and verification markers.
 - [Native tests](../../README.md) check both receive paths, including the actual sketch's command order on success, missing replies and rejected writes. Full range checks run on a simulated UART to avoid millions of device writes.
+
+## UART ACK reliability test
+
+The read-only probe sends FF (enter configuration with `01 00`), A0 (read firmware) and FE (leave configuration). It never writes settings or reboots the radar. Configuration sessions can interrupt live reports. Use a bench unit, check the supply and logic levels, and disconnect other serial clients. Connect TX to RX in both directions and share ground. Leave RTS and DTR disconnected from reset.
+
+### Software checks
+
+From the repository root, use a Python 3.10+ virtual environment. On Windows, activate it with `.venv\Scripts\Activate.ps1` in PowerShell.
+
+```sh
+python -m venv .venv
+. .venv/bin/activate
+cd test/hardware/ld2451
+python -m pip install -r requirements.txt
+python -m unittest -v
+python baseline.py .
+```
+
+The tests check the recorded logs against `commands.csv`, exercise the scheduler, decoder and statistics with a simulated clock, and run the CLI against Linux pseudo-terminals. The three pseudo-terminal tests are skipped on other systems. CI runs only software checks.
+
+The offline audit counts 20 attempts without a valid ACK in 567 attempts after removing the four A3 controls. Removing the 19 successful retries as well leaves 20 in 548 first attempts, including the inconclusive A3. The 547 successful responses have a median of 39 ms, p95 of 71 ms, p99 of 81 ms and maximum of 83 ms. These figures mix commands and baud rates. For A0 alone, the trace has 53 successful first attempts out of 57. The separate follow-up batches exclude the initial and final verification queries.
+
+### Manual bench run
+
+Stay in this directory. Identify the port and substitute its name below (for example `COM5` on Windows). The default is 115200 8N1 with no flow control. Use `--baud` to match the current radar speed. Choose a new output directory for each run.
+
+```sh
+python -m serial.tools.list_ports -v
+python uart.py --port /dev/ttyUSB0 --out ../../../build/uart-pilot --blocks 5
+python uart.py --port /dev/ttyUSB0 --out ../../../build/uart-long --blocks 10000 --gaps 0 20 70 100 200 --seed 2451 --note "CH340"
+```
+
+Check the pilot's FF, A0 and FE results before starting the long run. Each block shuffles all requested gaps once. The second command with a port schedules 50,000 A0 probes. A gap is the minimum time in milliseconds from the previous complete FF or A0 ACK to the next A0 write. Zero adds no deliberate wait. Latency spans the host write start to the read containing the ACK footer. USB buffering and host scheduling affect both measurements.
+
+The decoder checks framing, length, command, status and the A0 model ID (0x2451). By default a complete ACK within 1000 ms counts as `on_time`. A valid ACK in the following 250 ms counts as `late`. Set `--timeout-ms` and `--late-ms` to change those windows. Otherwise the result distinguishes no bytes read (`silent`), a nonzero status (`negative_status`) and other data (`rx_no_valid_ack`).
+
+Sessions end after 50 probes or an unresolved A0. The probe never retries a failed sample. It reads through 250 ms guards before and after FE, recording stray ACKs. A new FF is required before further probes. A missing FF or FE ACK stops the run. Press Ctrl+C once to finish the current exchange and attempt FE. Verify that reports resume after an unconfirmed close or a disconnected port.
+
+### Results
+
+- `run.json` records the settings, seed, host and clock reference.
+- `raw.jsonl` contains timestamped hex TX and RX chunks, including idle traffic and decoder events. An `orphan_ack` may be a delayed reply. There is no transaction ID to distinguish an extremely late reply received during a subsequent identical request.
+- `attempts.csv` records each completed exchange, including the previous command, actual gap, TX interval and first RX time. Use `previous` to separate probes following FF from those following A0.
+- `summary.json` is refreshed after each session. It separates FF and FE from A0 and groups A0 by gap and previous command. `deadline_misses` includes late replies. `no_valid_ack` counts failures after both windows. Rates and 95% Wilson intervals are fractions. Correlated failures limit the interpretation of those intervals. Latency percentiles use valid replies including late ones and a 0.1 ms histogram.
+
+Run `python metrics.py ../../../build/uart-long/attempts.csv` to rebuild statistics from complete rows. Exit codes for the probe are 0 for all ACKs on time, 1 for a completed run with deadline misses, 2 for a CLI or session error and 130 for an interrupted run. Keep raw captures local and review them before sharing. A silent host read alone cannot establish where the reply was lost.

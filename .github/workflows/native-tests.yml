@@ -47,3 +47,36 @@ jobs:
           cmake -S test -B build/ranges -DCMAKE_BUILD_TYPE=Release -DLD2451_EXHAUSTIVE=ON
           cmake --build build/ranges --target ranges_0 ranges_1 --parallel 2
           ctest --test-dir build/ranges -R '^ranges_' --output-on-failure --no-tests=error
+
+  ld2451-uart:
+    name: LD2451 UART (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            python: '3.10'
+          - os: windows-latest
+            python: '3.14'
+    defaults:
+      run:
+        working-directory: test/hardware/ld2451
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install pySerial
+        run: python -m pip install -r requirements.txt
+      - name: Check Python source
+        if: runner.os == 'Linux'
+        run: |
+          python -m pip install ruff==0.17.8
+          ruff check --isolated --select E4,E7,E9,F,I .
+          ruff format --check --isolated .
+      - name: Test recorded logs, simulated responses and Linux pseudo-terminals
+        run: python -m unittest -v

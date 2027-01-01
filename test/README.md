@@ -26,6 +26,10 @@ Warnings fail the build. Tests keep assertions active in optimized builds. The t
 
 The driver suite also checks 512 frame offsets, interleaved reports and acknowledgements, LD2451 detection and sensitivity commands, multi-buffer vehicle reports, valid empty LD2451 idle reports and malformed-frame state preservation in both UART paths, LD2420 gate energies and diagnostic maps, and command batching after a simulated two-step OPEN. See the [protocol guide](../PROTOCOLS.md) for the wire conventions.
 
+## LD2451 UART reliability
+
+The [UART test guide](hardware/ld2451/README.md#uart-ack-reliability-test) covers offline log checks and an optional read-only bench run. The Native Tests workflow checks the Python suite on Linux and Windows. Linux also runs the pySerial CLI against pseudo-terminals. No CI job requires a physical radar.
+
 ## LD2451 command ranges
 
 See the [physical bench results](hardware/ld2451/README.md) for the recorded device tests. Run the optional full sweep on a simulated UART in an optimized build.
